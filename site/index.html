@@ -60,12 +60,15 @@ h2{font-weight:750;font-size:clamp(28px,3.4vw,38px);line-height:1.08;letter-spac
 .cmp{border:1px solid var(--line);border-radius:20px;padding:22px}
 .cmp h3{margin:0 0 4px;font-size:17px}
 .cmp p{margin:0 0 18px;color:var(--muted);font-size:15px}
-.rail{position:relative;height:58px}
-.rail .t{position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:var(--line)}
-.rail .s{position:absolute;top:8px;height:12px;border-radius:6px}
-.rail .d{position:absolute;top:6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--bg);border:3px solid var(--ink)}
-.rail .n{position:absolute;top:30px;font-size:13px;color:var(--muted);white-space:nowrap;transform:translateX(-50%)}
-.rail .n.l{transform:none}.rail .n.r{transform:translateX(-100%)}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:14px;align-items:start;margin-bottom:6px}
+.leg .badge{justify-self:start;margin-top:4px}
+.cmp h3.then{margin-top:22px}
+.rail{position:relative;height:50px;margin:0 8px}
+.rail .s{position:absolute;top:9px;height:8px;border-radius:4px}
+.rail .s.no{background:var(--red)}.rail .s.ok{background:var(--green)}
+.rail .d{position:absolute;top:5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--bg);border:3px solid var(--ink)}
+.rail .n{position:absolute;top:27px;font-size:13px;color:var(--muted);white-space:nowrap;transform:translateX(-50%)}
+.rail .n.l{transform:translateX(-8px)}.rail .n.r{transform:translateX(calc(-100% + 8px))}
 .badge{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px}
 .badge.no{background:var(--redsoft);color:var(--redtext)}
 .badge.yes{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
@@ -223,18 +226,20 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 
 <script>
 {
-  const stops = ['Ankara', 'Polatlı', 'Eskişehir', 'İstanbul'];
-  const pos = [0, 26, 52, 100];
-  const cards = [
-    { h: 'ebilet\'in gösterdiği', p: '{{dep}} treni, Ankara → İstanbul', alt: 'Ankara\'dan İstanbul\'a tek parça, Polatlı ve Eskişehir üzerinden. Dolu.', segs: [[0, 100, 'var(--red)']], badge: '<span class="badge no">Dolu</span>' },
-    { h: 'Parça parça bakınca', p: 'Polatlı\'da aynı trende koltuk değiştir', alt: 'İki parça: Ankara → Polatlı ve Polatlı → İstanbul. İkisinde de yer var.', segs: [[0, 26, 'var(--green)'], [26, 100, 'var(--green)']], badge: '<span class="badge yes">{{tickets}} bilet · ikisinde de yer var</span>' },
-  ];
-  document.getElementById('compare').innerHTML = cards.map((c) => {
-    const segs = c.segs.map(([a, b, col]) => `<div class="s" style="left:calc(${a}% + ${a ? 9 : 0}px);width:calc(${b - a}% - ${a ? 9 : 0}px - ${b < 100 ? 9 : 0}px);background:${col}"></div>`).join('');
-    const dots = pos.map((p) => `<div class="d" style="left:${p}%"></div>`).join('');
-    const names = stops.map((s, i) => `<div class="n${i === 0 ? ' l' : i === stops.length - 1 ? ' r' : ''}" style="left:${pos[i]}%">${s}</div>`).join('');
-    return `<div class="cmp"><h3>${c.h}</h3><p>${c.p}</p><div class="rail" role="img" aria-label="${c.alt}"><div class="t"></div>${segs}${dots}${names}</div><div style="margin-top:14px">${c.badge}</div></div>`;
-  }).join('');
+  // Ankara → İstanbul is full; Ankara → Bozüyük and Bozüyük → İstanbul each have a seat.
+  const B = 56;   // where Bozüyük sits on the line, in %
+  const row = (a, b, from, to, ok, badge, alt) => `<div class="leg"><div class="rail" role="img" aria-label="${alt}">`
+    + `<div class="s ${ok ? 'ok' : 'no'}" style="left:${a}%;width:${b - a}%"></div>`
+    + `<div class="d" style="left:${a}%"></div><div class="d" style="left:${b}%"></div>`
+    + `<div class="n${a ? '' : ' l'}" style="left:${a}%">${from}</div><div class="n${b < 100 ? '' : ' r'}" style="left:${b}%">${to}</div>`
+    + `</div><span class="badge ${ok ? 'yes' : 'no'}">${badge}</span></div>`;
+  document.getElementById('compare').innerHTML = `<div class="cmp">`
+    + `<h3>ebilet'in gösterdiği</h3><p>{{dep}} treni</p>`
+    + row(0, 100, 'Ankara', 'İstanbul', false, 'Dolu', 'Ankara → İstanbul: dolu.')
+    + `<h3 class="then">Parça parça bakınca</h3><p>Bozüyük'te aynı trende koltuk değiştir</p>`
+    + row(0, B, 'Ankara', 'Bozüyük', true, '1 koltuk boş', 'Ankara → Bozüyük: 1 koltuk boş.')
+    + row(B, 100, 'Bozüyük', 'İstanbul', true, '1 koltuk boş', 'Bozüyük → İstanbul: 1 koltuk boş.')
+    + `</div>`;
 
   const tabs = [['t-console', 'p-console'], ['t-tm', 'p-tm']];
   const show = (id, focus) => tabs.forEach(([t, p]) => {

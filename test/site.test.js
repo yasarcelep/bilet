@@ -89,7 +89,8 @@ describe('tanıtım sayfası', () => {
     assert.ok(!doc.querySelector('.found').closest('[role=img]'), 'badge is read as text, outside the picture');
     const cards = [...doc.querySelectorAll('.cmp')].map((c) => c.textContent);
     assert.match(cards[0], /^ebilet'in gösterdiği18:05 treni/);
-    assert.match(cards[1], /^Parça parça bakınca.*2 bilet · ikisinde de yer var$/);
+    assert.deepEqual([...doc.querySelectorAll('.leg')].map((l) => l.querySelector('.rail').getAttribute('aria-label') + ' ' + l.querySelector('.badge').textContent),
+      ['Ankara → İstanbul: dolu. Dolu', 'Ankara → Bozüyük: 1 koltuk boş. 1 koltuk boş', 'Bozüyük → İstanbul: 1 koltuk boş. 1 koltuk boş']);
     assert.doesNotMatch(cards.join(' ') + doc.querySelector('.found').textContent, /₺/, 'no made-up fares in the page text');
     assert.match(doc.querySelector('.cap').textContent, /uydurma verilerle\. Fiyatlar gerçek değil/);
     const label = doc.querySelector('.panel').getAttribute('aria-label');
