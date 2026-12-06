@@ -80,9 +80,50 @@ describe('form doldurma', () => {
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'manual fill', 6000);
   });
 
-  it('form yoksa aramanın elle yapılması gerektiğini söyler', async () => {
+  it('form yoksa bunu söyler, aramayı atlamaz', async () => {
     const win = await H.openPage(server);   // no form on this page
     await H.search(win, server, 'ANK', 'BOZ');
-    await H.waitFor(() => /Bu aramayı elle yap/.test(H.text(win, '.next')), 'no-form message', 6000);
+    await H.waitFor(() => /Arama formu bulunamadı/.test(H.text(win, '.next')), 'no-form message', 6000);
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'still the same search');
+    assert.equal(Object.keys(win.__tcddSplit.store.missed).length, 0);
+  });
+
+  it('listede olmayan istasyonu beklemeden atlar, sonda söyler; "Tekrar dene" yeniden dener', async () => {
+    const win = await H.openPage(server, { form: true, missing: ['POL'] });
+    await H.search(win, server, 'ANK', 'BOZ');
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'first fill', 6000);
+    await H.search(win, server, 'ANK', 'ESK');
+    // Ankara Gar → Polatlı cannot be written: it moves on by itself
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ERYAMAN YHT'), 'skips to the next search', 9000);
+    assert.equal(H.phase(win), 'run');
+    assert.doesNotMatch(H.text(win, '.next'), /bulunamadı/, 'no word about it while searching');
+    assert.ok(!server.scenario.requests.includes('ANK>POL'));
+    await H.runAllSearches(win, server);
+    assert.equal(H.phase(win), 'done');
+    assert.match(H.text(win, '.next'), /Aramalar bitti · 3 \/ 4 yapıldı/);
+    assert.match(H.text(win, '.next .warnbox'), /ebilet'te bulunamadı: Polatlı YHT Bu istasyon ebilet'in istasyon listesinde çıkmadı, 1 arama atlandı/);
+    H.openTab(win, 'Geçmiş');
+    assert.match(H.text(win, '[role=tabpanel]'), /atlandı · Polatlı YHT ebilet'te bulunamadı/);
+    // the site lists it again: "Tekrar dene" searches it
+    win.__missing.clear();
+    H.clickText(win, '.next .btn', 'Tekrar dene');
+    assert.equal(H.phase(win), 'run');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL']);
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'retried', 6000);
+    assert.equal(Object.keys(win.__tcddSplit.store.missed).length, 0);
+  });
+
+  it('bulunamayan istasyonun diğer aramalarını hiç denemeden atlar', async () => {
+    const win = await H.openPage(server, { form: true, missing: ['ESK'] });
+    await H.search(win, server, 'ANK', 'BOZ');
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'skips Ankara Gar → Eskişehir', 9000);
+    await H.search(win, server, 'ANK', 'POL');     // Polatlı now reached: Polatlı → Eskişehir comes later
+    await H.search(win, server, 'ANK', 'ERY');
+    await H.waitFor(() => filled(win, 'POLATLI YHT', 'BOZÜYÜK YHT'), 'Polatlı → Bozüyük', 6000);
+    await H.search(win, server, 'POL', 'BOZ');
+    const t0 = Date.now();
+    await H.waitFor(() => H.phase(win) === 'done', 'Polatlı → Eskişehir and Eskişehir → Bozüyük skipped', 6000);
+    assert.ok(Date.now() - t0 < 3500, 'known missing: no waiting for the list');
+    assert.match(H.text(win, '.next .warnbox'), /ebilet'te bulunamadı: Eskişehir .*2 arama atlandı/);
   });
 });

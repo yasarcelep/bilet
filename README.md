@@ -67,6 +67,8 @@ Sayfa açılınca panel formu doldurmaz, kendiliğinden bir şey aramaz. Yarım 
 
 **Geçmiş** sekmesi yapılan aramaları ve aradaki değişiklikleri gösterir (ör. "0 → 2 boş · yer açıldı"). Bir aramayı yapmak istemezsen **Atla**'ya bas.
 
+Bir ara istasyon ebilet'in istasyon listesinde çıkmazsa panel o aramayı beklemeden atlar, aynı istasyonun diğer aramalarını da denemeden geçer. Aramalar bitince hangi istasyonların bulunamadığını yazar; **Tekrar dene** yalnız atlanan aramaları yeniden sıraya koyar.
+
 Hiç yer yoksa ebilet'te seferin yanındaki 🔔 zil ile TCDD'nin boş yer bildirimini açabilir, bir süre sonra **Hepsini yeniden kontrol et**'e basabilirsin.
 
 ## Ayarlar
@@ -118,7 +120,7 @@ Testler scripti değiştirmeden çalıştırır. Yerel bir sunucu ebilet'in `tra
 | `capture.test.js` | Yanıtların yakalanması, DSB koltukları ve ayarı, fiyatlar, "sefer yok" (HTTP 400 / 604), hatalar, fetch |
 | `routes.test.js` | Aynı trende koltuk değiştirme, aktarma ve bekleme, sıralama, ayarların etkisi, kalkış saati aralığı |
 | `flow.test.js` | Arama sırası, siteye istek atmaması, Atla, yenileme sonrası kalıcılık, tekrar kontrol, değişiklik takibi, yanlış tarih uyarısı, ilerleme sayacı |
-| `prefill.test.js` | Forma yazma, Ara'ya odaklanma ama basmama, Ara'yı öne çıkaran karartma, sıradakine geçme, sıfırlanan formu yeniden doldurma |
+| `prefill.test.js` | Forma yazma, Ara'ya odaklanma ama basmama, Ara'yı öne çıkaran karartma, sıradakine geçme, sıfırlanan formu yeniden doldurma, listede olmayan istasyonu atlayıp sonda söyleme ve Tekrar dene |
 | `ui.test.js` | Adımlar (başla, arama, duraklat, bitti), açılışta hiçbir şey yapmaması, yolculuk değiştirme, küçültme, ayarlar, veri silme, hata olmaması |
 | `a11y.test.js` | Duyurular, yeniden çizimde odak, sekmelerde ok tuşları, düğme adları, Alt+Shift+K, sesli bildirim |
 | `site.test.js` | Build çıktısı, tanıtım sayfasının dili, metin karşılıkları, sekmeleri, altbilgi |

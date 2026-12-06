@@ -143,8 +143,10 @@ const FORM_HTML = `
 
 const CITY = { ANK: 'ANKARA', ERY: 'ANKARA', POL: 'ANKARA', ESK: 'ESKİŞEHİR', BOZ: 'BİLECİK' };
 
-function wireForm(win) {
+// win.__missing: station keys the list leaves out, as ebilet's list sometimes does.
+function wireForm(win, missing = []) {
   const doc = win.document;
+  win.__missing = new Set(missing);
   for (const wrapId of ['fromWrap', 'toWrap']) {
     const wrap = doc.getElementById(wrapId);
     const toggle = wrap.querySelector('input[readonly]');
@@ -155,7 +157,7 @@ function wireForm(win) {
       const q = box.value.toLocaleUpperCase('tr-TR');
       list.innerHTML = '';
       for (const k of Object.keys(ST)) {
-        if (!ST[k].name.includes(q.split(' ')[0])) continue;
+        if (win.__missing.has(k) || !ST[k].name.includes(q.split(' ')[0])) continue;
         const b = doc.createElement('button');
         b.className = 'dropdown-item station';
         b.textContent = `İstasyon ${ST[k].name} , ${CITY[k]}`;
@@ -186,6 +188,7 @@ function polyfill(win) {
 /**
  * Open a page on the fake site with the script loaded.
  * opts.form: include the ebilet-like search form
+ * opts.missing: station keys the form's station list leaves out
  * opts.storage: localStorage entries to start with (to simulate a reload)
  */
 async function openPage(server, opts = {}) {
@@ -201,7 +204,7 @@ async function openPage(server, opts = {}) {
   polyfill(win);
   win.__errors = errors;
   for (const [k, v] of Object.entries(opts.storage || {})) win.localStorage.setItem(k, v);
-  if (opts.form) wireForm(win);
+  if (opts.form) wireForm(win, opts.missing);
   if (opts.beforeScript) opts.beforeScript(win);
   win.eval(SCRIPT);
   await waitFor(() => win.document.getElementById('tcdd-split-panel'), 'panel to appear');

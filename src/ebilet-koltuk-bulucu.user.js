@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Bilet Bul: ebilet için koltuk bulucu (resmi değil)
 // @namespace    tcdd-split-seat
-// @version      0.11.0
+// @version      0.12.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet-bul
 // @supportURL   https://github.com/yasarcelep/bilet-bul/issues
@@ -76,17 +76,19 @@
    *  pairs:    "trainId|a>b" -> { usable, disabled, per, price, cls,    *
    *                               dep, arr, ts }                        *
    *  searched: "a>b|day"     -> ts   (a search covers every train)      *
+   *  missed:   "a>b|day"     -> station id not in ebilet's list (skipped)*
    *  journey:  { o, d, day, range:{from,to}|null, trains:[trainId],    *
    *              trainStops:{id:[stops]}, deps:{id:ms}, ts }            *
    *  log:      [{ ts, a, b, day, kind, n, free, status, changes }]      *
    * ------------------------------------------------------------------ */
-  function emptyStore() { return { pairs: {}, searched: {}, names: {}, journey: null, log: [] }; }
+  function emptyStore() { return { pairs: {}, searched: {}, missed: {}, names: {}, journey: null, log: [] }; }
   function load() {
     try {
       const s = Object.assign(emptyStore(), JSON.parse(localStorage.getItem(CFG.storeKey)) || {});
       const now = Date.now();
       for (const k of Object.keys(s.pairs)) if (now - s.pairs[k].ts > CFG.maxAgeMs) delete s.pairs[k];
       for (const k of Object.keys(s.searched)) if (now - s.searched[k] > CFG.maxAgeMs) delete s.searched[k];
+      for (const k of Object.keys(s.missed)) if (!s.searched[k]) delete s.missed[k];
       if (s.journey && (now - (s.journey.ts || 0) > CFG.maxAgeMs || !Array.isArray(s.journey.trains))) s.journey = null;
       s.log = (s.log || []).filter((e) => now - e.ts <= CFG.maxAgeMs).slice(-40);
       return s;
@@ -99,7 +101,7 @@
     sort: 'price', showAll: false, fillMsg: '', lastFilledKey: null,
     live: false,      // a journey was started in this page session; a stored one waits until you search it again
     paused: false,    // searches on hold: the tabs are shown
-    fill: null,       // the next search in ebilet's form: { key, a, b, st: filling|ready|searching|failed, btn, away }
+    fill: null,       // the next search in ebilet's form: { key, a, b, st: filling|ready|searching|failed (no form), btn, away }
     rangeEdit: null,  // the departure-time range being edited: { from, to, was }
   };
   const state = { lastSearch: null, lastSeat: null, store };
@@ -266,7 +268,7 @@
   function recheck(pairs) {
     const j = J();
     if (!j) return;
-    for (const [a, b] of pairs) delete store.searched[searchedKey(a, b, j.day)];
+    for (const [a, b] of pairs) { delete store.searched[searchedKey(a, b, j.day)]; delete store.missed[searchedKey(a, b, j.day)]; }
     ui.lastFilledKey = null;
     ui.fillMsg = '';
     ui.fill = null;
@@ -315,6 +317,7 @@
     }
     addLog({ a, b, day, kind: trains.length ? 'ok' : 'empty', n: trains.length, free, changes });
     store.searched[searchedKey(a, b, day)] = now;
+    delete store.missed[searchedKey(a, b, day)];
     if (J() && J().day === day) J().ts = now;   // still in use: keep it past maxAgeMs
     save();
     const ls = { a, b, day, trains };
@@ -522,14 +525,15 @@
     if (visible(byId)) return byId;
     return [...document.querySelectorAll('button')].find((b) => visible(b) && /^(sefer ara|ara)$/i.test(b.innerText.trim())) || null;
   }
+  // 'ok', 'missing' (the station is not in ebilet's list) or 'noform'.
   async function pickStation(kind, name) {
     const toggle = findToggle(kind);
-    if (!toggle) return false;
-    if (normName(toggle.value).startsWith(normName(name) + ' ,')) return true;
+    if (!toggle) return 'noform';
+    if (normName(toggle.value).startsWith(normName(name) + ' ,')) return 'ok';
     const wrap = toggle.closest('.dropdown') || toggle.parentElement;
     if (!wrap.classList.contains('show')) { toggle.click(); await sleep(300); }
     const search = [...wrap.querySelectorAll('input')].find((e) => e !== toggle && e.type === 'text');
-    if (!search) return false;
+    if (!search) return 'noform';
     setInput(search, name);
     for (let i = 0; i < 25; i++) {
       await sleep(150);
@@ -537,25 +541,47 @@
         const m = normName(b.innerText).match(/^(?:İSTASYON )?(.+?) ,/);
         return m && m[1] === normName(name);
       });
-      if (btn) { btn.click(); await sleep(300); return true; }
+      if (btn) { btn.click(); await sleep(300); return 'ok'; }
     }
-    return false;
+    // leave the list empty and closed for the next search
+    setInput(search, '');
+    search.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
+    return 'missing';
+  }
+  // Stations already missing from ebilet's list on this day: their other searches are skipped at once.
+  const missingStations = (day) => new Set(Object.entries(store.missed).filter(([k]) => k.endsWith('|' + day)).map(([, st]) => st));
+  // A station that ebilet's list does not have: skip the search and carry on; the done step lists it.
+  function skipMissing(a, b, st) {
+    const day = J().day, k = searchedKey(a, b, day);
+    store.searched[k] = Date.now();
+    store.missed[k] = st;
+    addLog({ a, b, day, kind: 'missed', st });
+    Object.assign(ui, { fill: null, fillMsg: '', lastFilledKey: null });
+    save(); render();
+    const m = model();
+    announce(`${title(nameOf(st))} ebilet'in istasyon listesinde yok, ${title(nameOf(a))} → ${title(nameOf(b))} araması atlandı.` +
+      (m.phase === 'done' ? ' Aramalar bitti.' : ''));
   }
   async function prefill(a, b, retry) {
     const key = `${a}>${b}|${J().day}`;
     const current = () => ui.fill && ui.fill.key === key && !ui.paused;
+    const gone = missingStations(J().day);
+    if (gone.has(a) || gone.has(b)) return skipMissing(a, b, gone.has(a) ? a : b);
     ui.fill = { key, a, b, st: 'filling' };
     ui.fillMsg = '';
     render();
-    const ok = (await pickStation('from', nameOf(a))) && (await pickStation('to', nameOf(b)));
+    let res = await pickStation('from', nameOf(a)), bad = a;
+    if (res === 'ok') { res = await pickStation('to', nameOf(b)); bad = b; }
     if (!current()) return;   // paused, skipped or searched meanwhile
+    if (res === 'missing') return skipMissing(a, b, bad);
+    const ok = res === 'ok';
     const sb = ok ? findSearchButton() : null;
     ui.fill = { key, a, b, st: ok ? 'ready' : 'failed', btn: sb, away: !sb };
     if (sb) { watchButton(sb); sb.focus(); }
     render();
     const route = `${title(nameOf(a))} → ${title(nameOf(b))}`, day = ` Tarih ${fmtDay(J().day)} olmalı.`;
     announce(ok ? `Form hazır: ${route}. Şimdi Enter tuşuna bas.${day}`
-      : `Form bulunamadı ya da istasyon seçilemedi. Bu aramayı elle yap: ${route}.${day}`, !ok);
+      : `ebilet'in arama formu bu sayfada görünmüyor. Form görününce Formu doldur'a bas ya da bu aramayı kendin yap: ${route}.${day}`, !ok);
     if (ok && !retry) {
       await sleep(1500);
       if (!current() || ui.fill.st !== 'ready') return;
@@ -758,6 +784,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
 .empty b{display:block;color:#111827;font-size:15px;margin-bottom:4px}
 .warnbox{padding:10px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-size:13px}
 .warnbox b{display:block;margin-bottom:4px}
+.next .warnbox.miss{margin-top:10px}
 .target{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:6px}
 .target .tm{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
 .target .st{flex:1;font-size:13px}
@@ -1027,7 +1054,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     if (!f) return box('', 'Sıradaki aramayı yap', `“Formu doldur”a bas ya da ebilet'te bu iki istasyonu seçip ara. Tarih ${day} olmalı.`);
     if (f.st === 'filling') return box('', 'Bekle…', 'Sıradaki arama ebilet\'in formuna yazılıyor.');
     if (f.st === 'searching') return box('', 'Aranıyor…', 'Sonuç gelince sıradaki arama forma yazılır.');
-    if (f.st === 'failed') return box('err', 'Bu aramayı elle yap', `Form doldurulamadı. ebilet'te ${routeOf(f.a, f.b)} seç, tarih ${day}, sonra Ara'ya bas.`);
+    if (f.st === 'failed') return box('err', 'Arama formu bulunamadı', `ebilet'in arama formu bu sayfada görünmüyor. Form görününce “Formu doldur”a bas ya da ${routeOf(f.a, f.b)} aramasını kendin yap, tarih ${day}.`);
     if (f.away) return box('', 'Şimdi ebilet\'te Ara\'ya bas', `Form hazır, tarih ${day} olmalı. Ara düğmesine tıkla ya da “Formu doldur” ile yeniden seç.`);
     return box('go', 'Şimdi <kbd>Enter</kbd> tuşuna bas', `Form hazır ve ebilet'te Ara düğmesi seçili. Tarih ${day} olmalı.`);
   }
@@ -1133,14 +1160,36 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
       return c;
     }
     const c = h('div', 'next done');
-    c.innerHTML = `<div class="lab">Tüm aramalar tamam · ${total}</div><div class="bar" aria-hidden="true"><i style="width:100%"></i></div>`;
+    const miss = missedOf(m);
+    c.innerHTML = `<div class="lab">${miss.length ? `Aramalar bitti · ${total - miss.length} / ${total} yapıldı` : `Tüm aramalar tamam · ${total}`}</div>` +
+      '<div class="bar" aria-hidden="true"><i style="width:100%"></i></div>';
     if (!ui.rangeEdit) {
+      if (miss.length) {
+        const names = [...new Set(miss.map((x) => x.st))].map((st) => esc(title(nameOf(st))));
+        c.appendChild(h('div', 'warnbox miss', `<b>ebilet'te bulunamadı: ${names.join(', ')}</b>` +
+          `Bu ${names.length > 1 ? 'istasyonlar' : 'istasyon'} ebilet'in istasyon listesinde çıkmadı, ${miss.length} arama atlandı.`));
+      }
       const a = h('div', 'acts');
+      if (miss.length) a.appendChild(button('Tekrar dene', 'btn primary', () => recheck(miss.map((x) => [x.a, x.b])), { 'data-k': 'retry', title: 'Atlanan aramaları yeniden dene' }));
       a.appendChild(button('Hepsini yeniden kontrol et', 'btn', recheckAll, { 'data-k': 'fill' }));
       c.appendChild(a);
     }
     c.appendChild(rangeBox(m));
     return c;
+  }
+
+  // The journey's searches skipped because a station was not in ebilet's list.
+  function missedOf(m) {
+    const out = [];
+    if (!m.found) return out;
+    const st = m.found.stations;
+    for (let i = 0; i < st.length - 1; i++) {
+      for (let k = i + 1; k < st.length; k++) {
+        const x = store.missed[searchedKey(st[i], st[k], m.j.day)];
+        if (x != null) out.push({ a: st[i], b: st[k], st: x });
+      }
+    }
+    return out;
   }
 
   function recheckAll() {
@@ -1259,6 +1308,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
       let res;
       if (e.kind === 'ok') res = e.free ? `${e.n} tren · <span class="ok">yer olan: ${e.free}</span>` : `${e.n} tren · <span class="wait">hepsi dolu</span>`;
       else if (e.kind === 'empty') res = '<span class="bad">sefer yok</span>';
+      else if (e.kind === 'missed') res = `<span class="wait">atlandı · ${esc(title(nameOf(e.st)))} ebilet'te bulunamadı</span>`;
       else res = `<span class="bad">hata (HTTP ${esc(e.status)})</span>`;
       const other = liveJ() && e.day !== liveJ().day ? ` <span class="wait">· ${esc(fmtDay(e.day))}</span>` : '';
       const d = h('div', 'log', `<span class="w">${fmtTime(e.ts)}</span>${esc(title(nameOf(e.a)))} → ${esc(title(nameOf(e.b)))}${other}<br><span style="padding-left:44px;display:inline-block">${res}</span>`);
@@ -1312,7 +1362,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     a.style.marginTop = '14px';
     a.appendChild(button('Bitti', 'btn primary', () => { ui.settings = false; render(); }));
     a.appendChild(button('Tüm verileri sil', 'btn', () => {
-      store.pairs = {}; store.searched = {}; store.journey = null; store.log = [];
+      store.pairs = {}; store.searched = {}; store.missed = {}; store.journey = null; store.log = [];
       state.lastSearch = null; ui.settings = false;
       Object.assign(ui, { fillMsg: '', lastFilledKey: null, live: false, paused: false, fill: null, rangeEdit: null, tab: null });
       save(); render();
@@ -1327,5 +1377,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet-bul] v0.11.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet-bul] v0.12.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();
