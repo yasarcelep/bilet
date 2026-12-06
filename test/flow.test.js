@@ -12,7 +12,7 @@ describe('arama akışı ve takip', () => {
   after(() => server.close());
   beforeEach(() => server.reset());
 
-  it('aramaları ara duraklarla ister: önce en uzak durağa, yer çıkarsa oradan sona; bitince durur', async () => {
+  it('aramaları ara duraklarla ister: önce yolun ortasındaki ana durağa, yer çıkarsa oradan sona; bitince durur', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
     assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 7/);
@@ -24,6 +24,39 @@ describe('arama akışı ve takip', () => {
     assert.match(H.text(win, '.next'), /Tüm aramalar tamam · 7/);
     // never asks for pairs that start at a station it cannot reach (Eryaman)
     assert.ok(!server.scenario.requests.some((p) => p.startsWith('ERY>')));
+  });
+
+  it('önce çok trenin durduğu ana duraklara bakar, az trenin durduğu ara duraklar sonra', async () => {
+    // only two trains stop at Eskişehir; all five stop at Polatlı
+    for (const t of ['210462', '209996', '210116']) server.scenario.skips[t] = ['ESK'];
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'IST');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL']);
+    const asked = await H.runAllSearches(win, server);
+    assert.ok(asked.indexOf('ANK>ESK') > asked.indexOf('ANK>POL'), `asked ${asked.join(', ')}`);
+  });
+
+  it('yavaş trenler ve yalnız onların durduğu duraklar aranmaz; ayardan açılır', async () => {
+    // the 21:00 is a slow train (three times as long) and the only one stopping at Eryaman
+    server.scenario.slow['210566'] = 3;
+    for (const t of ['210462', '209996', '210116', '210294']) server.scenario.skips[t] = ['ERY'];
+    server.scenario.noService = new Set();
+    server.scenario.seats['210566|ANK>ERY'] = [2, 50];
+    server.scenario.seats['210566|ERY>IST'] = [2, 400];
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'IST');
+    assert.deepEqual([...win.__bilet.store.journey.slow], [210566]);
+    const asked = await H.runAllSearches(win, server);
+    assert.ok(!asked.some((p) => p.includes('ERY')), `asked ${asked.join(', ')}`);
+    H.openTab(win, 'Rotalar');
+    assert.doesNotMatch(H.text(win, '[role=tabpanel]'), /21:00/, 'no route on the slow train');
+    H.openTab(win, 'Seferler');
+    assert.match(H.text(win, '[role=tabpanel]'), /· yavaş, aranmıyor/);
+    H.clickText(win, 'header .icon', '⚙');
+    H.all(win, '.set label').find((l) => /Yavaş trenlere de bak/.test(H.textOf(l))).querySelector('input').click();
+    H.clickText(win, '.btn', 'Bitti');
+    await H.search(win, server, 'ANK', 'IST');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ERY'], 'now its stop is searched too');
   });
 
   it('yalnız yeri olmayan trenlerin kendi durakları aranır', async () => {

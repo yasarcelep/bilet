@@ -137,10 +137,10 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 <section class="band" style="background:var(--card)">
   <div class="wrap">
     <h2>Panel böyle görünür</h2>
-    <p class="sub">ebilet'in sayfasında açılır, yolculuğunun bütün kalkışlarına bakar. Bulduğu rotaları fiyatıyla sıralar, hangi istasyonda koltuk değiştireceğini yazar.</p>
+    <p class="sub">ebilet'in sayfasında açılır, yolculuğunun bütün hızlı trenlerine bakar. Bulduğu rotaları fiyatıyla sıralar, hangi istasyonda koltuk değiştireceğini yazar.</p>
     <figure class="stage" style="margin:0 auto;max-width:640px">
       <p class="found"><b>Yer var</b>Dolu görünen trende, {{tickets}} biletle</p>
-      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → İstanbul(Söğütlüçeşme), 6 Aralık, bütün kalkışlar. Aramalar duraklatılmış: {{progress}}, sıradaki arama {{next}}. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; {{via}}'de aynı trende koltuk değiştiriliyor.">
+      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → İstanbul(Söğütlüçeşme), 6 Aralık, bütün hızlı trenler. Aramalar duraklatılmış: {{progress}}, sıradaki arama {{next}}. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; {{via}}'de aynı trende koltuk değiştiriliyor.">
         <div inert><!-- npm run build: gerçek panelin görüntüsü (scripts/panel-sample.js) --></div>
       </div>
       <figcaption class="cap">Örnek görünüm, uydurma verilerle. Fiyatlar gerçek değil.</figcaption>
@@ -182,7 +182,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   <div class="wrap">
     <h2>Panelde</h2>
     <ol class="steps">
-      <li>ebilet'te yolculuğunu ara, örneğin Ankara Gar → İstanbul(Söğütlüçeşme). Panel o günün bütün kalkışlarına bakar; istersen bir <b>kalkış saati aralığı</b> seçersin.</li>
+      <li>ebilet'te yolculuğunu ara, örneğin Ankara Gar → İstanbul(Söğütlüçeşme). Panel o günün hızlı trenlerine bakar, önce ana duraklara, sonra küçük duraklara iner. Yavaş trenler Ayarlar'dan açılır; istersen bir <b>kalkış saati aralığı</b> seçersin.</li>
       <li>Panel sıradaki ara parçayı forma yazar ve Ara düğmesini öne çıkarır; sen sadece <kbd>Enter</kbd> tuşuna basarsın.</li>
       <li>Aramalar sürerken panel yalnız sıradaki adımı gösterir. <b>Duraklat</b> ile istediğin an rotalara bakabilirsin.</li>
       <li>Rotalar her aramada güncellenir: en ucuz, en erken varış, en az bilet.</li>

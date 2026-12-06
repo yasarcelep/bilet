@@ -21,7 +21,7 @@ describe('panel arayüzü', () => {
     assert.equal(H.phase(win), 'start');
     assert.match(H.text(win), /1 Yolculuğu ara 2 Parçaları Enter ile ara 3 Rotayı seç/);
     assert.match(H.text(win), /ebilet'te yolculuğunu ara Nereden, nereye ve tarihi seç, Ara'ya bas/);
-    assert.match(H.text(win), /bütün kalkışlarına bakar/);
+    assert.match(H.text(win), /bütün hızlı trenlerine bakar/);
     assert.equal(H.all(win, '.tab').length, 0, 'no tabs before the first search');
   });
 

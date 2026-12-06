@@ -48,6 +48,7 @@ function defaultScenario() {
     },
     business: {},            // same shape as seats, for a BUSİNESS class
     skips: {},               // trainId -> station keys the train passes without stopping
+    slow: {},                // trainId -> how many times longer it takes than the others
     noService: new Set(['ANK>ERY']),   // answered with HTTP 400 code 604
     refuse: new Set(),       // answered with HTTP 400 (another code), every time
     failOnce: new Set(),     // answered once with HTTP 500
@@ -66,8 +67,8 @@ function makeTrain(sc, id, from, to, date) {
     const a = stops[i], b = stops[i + 1];
     segments.push({
       id: Number(`${id}${i}`),
-      departureTime: base + MIN_FROM_START[a] * 60000,
-      arrivalTime: base + MIN_FROM_START[b] * 60000,
+      departureTime: base + MIN_FROM_START[a] * (sc.slow[id] || 1) * 60000,
+      arrivalTime: base + MIN_FROM_START[b] * (sc.slow[id] || 1) * 60000,
       segment: { departureStation: { id: ST[a].id, name: ST[a].name }, arrivalStation: { id: ST[b].id, name: ST[b].name } },
     });
   }

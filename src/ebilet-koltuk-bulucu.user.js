@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.13.2
+// @version      0.14.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -66,6 +66,8 @@
     staleMin: 20,         // bu kadar dakikadan eski koltuk bilgisi 'eski' sayılır
     speak: false,         // sonuçları yerel Türkçe sesle oku
     includeDisabled: false, // engelli (DSB) koltuklarını da boş yer say
+    slowTrains: false,    // yavaş trenleri (en hızlının 1,5 katı ve üstü süren) de ara
+    slowFactor: 1.5,
     debug: false,
   };
   const log = (...a) => CFG.debug && console.log('[bilet]', ...a);
@@ -411,15 +413,29 @@
   // those in the departure-time range kept from the same trip before.
   function startJourney(ls) {
     const old = sameJourney(ls) ? J() : null;
-    const j = { o: ls.a, d: ls.b, day: ls.day, range: (old && old.range) || null, again: (old && old.again) || [], trains: [], trainStops: {}, deps: {}, ts: Date.now() };
+    const j = { o: ls.a, d: ls.b, day: ls.day, range: (old && old.range) || null, again: (old && old.again) || [], trains: [], trainStops: {}, deps: {}, slow: [], ts: Date.now() };
     for (const t of ls.trains) {
       j.trains.push(t.id);
-      j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name }));
+      j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name, at: s.dep != null ? s.dep : s.arr }));
       j.deps[t.id] = depOf(t);
     }
+    j.slow = slowOf(ls.trains.map((t) => ({ id: t.id, dur: arrOf(t) - depOf(t) })));
     store.journey = j;
     Object.assign(ui, { live: true, paused: false, rangeEdit: null, tab: null, fill: null, fillMsg: '', lastFilledKey: null });
   }
+
+  // Slow trains: those that take slowFactor times the fastest one or longer on
+  // the same stretch (a regional train next to the YHT). They add their own small
+  // stops and many searches, so they are left out unless the setting asks.
+  function slowOf(list) {
+    const durs = list.map((x) => x.dur).filter((d) => d > 0);
+    if (!durs.length) return [];
+    const fastest = Math.min(...durs);
+    return list.filter((x) => x.dur >= fastest * CFG.slowFactor).map((x) => x.id);
+  }
+  const isSlow = (id) => !CFG.slowTrains && !!J() && (J().slow || []).includes(id);
+  // The journey's trains the searches work for.
+  const useTrains = () => { const j = J(), fast = j.trains.filter((t) => !isSlow(t)); return fast.length ? fast : j.trains; };
 
   // Departure-time range, "HH:MM" to "HH:MM" (Turkey time); over midnight if from > to.
   const minOf = (hm) => { const [x, y] = String(hm).split(':').map(Number); return x * 60 + y; };
@@ -434,11 +450,12 @@
   function journeyStations() {
     const j = J();
     let list = [];
-    for (const id of j.trains) {
+    const trains = useTrains();
+    for (const id of trains) {
       const stops = j.trainStops[id] || [];
       if (stops.length > list.length) list = stops.map((s) => s.id);
     }
-    for (const id of j.trains) {
+    for (const id of trains) {
       const stops = (j.trainStops[id] || []).map((s) => s.id);
       stops.forEach((sid, k) => {
         if (list.includes(sid)) return;
@@ -458,6 +475,19 @@
   function buildEdges(stations) {
     const idx = new Map(stations.map((s, i) => [s, i]));
     const from = new Map();
+    const day = J().day;
+    // per stretch, the trains that are slow on it (see slowOf)
+    const slowOn = new Map();
+    if (!CFG.slowTrains) {
+      const by = new Map();
+      for (const [k, p] of Object.entries(store.pairs)) {
+        const m = k.match(/^(\d+)\|(\d+>\d+)$/);
+        if (!m || p.dep == null || p.arr == null || dayOf2(p.dep) !== day) continue;
+        if (!by.has(m[2])) by.set(m[2], []);
+        by.get(m[2]).push({ id: +m[1], dur: p.arr - p.dep });
+      }
+      for (const [ab, list] of by) slowOn.set(ab, new Set(slowOf(list)));
+    }
     for (const [k, raw] of Object.entries(store.pairs)) {
       const p = seatsOf(raw);
       if (!(p.usable > 0) || p.dep == null || p.arr == null) continue;
@@ -465,6 +495,7 @@
       if (!m) continue;
       const train = +m[1], a = +m[2], b = +m[3];
       if (!idx.has(a) || !idx.has(b) || idx.get(a) >= idx.get(b)) continue;
+      if (isSlow(train) || (slowOn.get(`${a}>${b}`) || new Set()).has(train)) continue;
       const e = { train, a, b, dep: p.dep, arr: p.arr, price: p.price, cls: p.cls, seats: p.usable, ts: p.ts };
       if (!from.has(a)) from.set(a, []);
       from.get(a).push(e);
@@ -560,7 +591,8 @@
   // Next search: first the pairs asked for again (Tekrar kontrol et, Tekrar
   // dene) and the trip itself; then only for the trains still full (no route
   // on the same train), each with its own stops:
-  //   1. origin → a stop, farthest stop first; right after it that stop →
+  //   1. origin → a stop, the main stops first (where most full trains stop,
+  //      then the one nearest the middle of the trip); right after it that stop →
   //      destination, if a full train has a seat on the first piece (2 tickets);
   //   2. later stops → destination, for full trains that can leave the origin;
   //   3. the middle piece between the two (3 tickets).
@@ -571,15 +603,27 @@
     const asked = (a, b) => !!store.searched[searchedKey(a, b, j.day)];
     // seats count once the pair is searched (again): after a re-check old ones do not
     const free = (t) => (a, b) => { const p = asked(a, b) && seatsOf(store.pairs[pairKey(t, a, b)]); return !!(p && p.usable > 0); };
-    const stops = new Map(j.trains.map((t) => [t, (j.trainStops[t] || []).map((s) => s.id)]));
-    const full = j.trains.filter((t) => inRange(j.deps[t], j.range) && stops.get(t).length > 1 && !ownRoute(stops.get(t), o, d, free(t)));
+    const trains = useTrains();
+    const stops = new Map(trains.map((t) => [t, (j.trainStops[t] || []).map((s) => s.id)]));
+    const full = trains.filter((t) => inRange(j.deps[t], j.range) && stops.get(t).length > 1 && !ownRoute(stops.get(t), o, d, free(t)));
     const plan = [];
     const add = (a, b, ready, any) => {
       if (a !== b && !asked(a, b) && (any || sells(a, b)) && !plan.some((x) => x.a === a && x.b === b)) plan.push({ a, b, ready });
     };
     for (const [a, b] of (j.again || []).concat([[o, d]])) add(a, b, true, true);
-    const mids = found.stations.filter((m) => m !== o && m !== d).reverse();
     const at = (m) => full.filter((t) => stops.get(t).includes(m));
+    // how far along the trip a stop is, 0..1: by time where known, else by order
+    const along = (m) => {
+      const xs = [];
+      for (const t of at(m)) {
+        const ss = j.trainStops[t] || [], a = ss.find((x) => x.id === m), s0 = ss[0], s1 = ss[ss.length - 1];
+        if (a && a.at != null && s0.at != null && s1.at > s0.at) xs.push((a.at - s0.at) / (s1.at - s0.at));
+      }
+      return xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : found.stations.indexOf(m) / (found.stations.length - 1);
+    };
+    const mids = found.stations.filter((m) => m !== o && m !== d).reverse()
+      .map((m, k) => ({ m, k, n: at(m).length, mid: Math.abs(along(m) - 0.5) }))
+      .sort((x, y) => y.n - x.n || x.mid - y.mid || x.k - y.k).map((x) => x.m);
     for (const m of mids) {
       if (!at(m).length || !sells(o, m)) continue;
       if (!asked(o, m)) { add(o, m, true); add(m, d, false); }
@@ -803,7 +847,7 @@
    *  touch it. Layout: header • next-step card • tabs (Rotalar /        *
    *  Seferler / Geçmiş) • scrollable body. Collapses to a summary pill. *
    * ------------------------------------------------------------------ */
-  const SETTINGS_KEYS = ['minTransferMin', 'maxWaitMin', 'autoFill', 'speak', 'includeDisabled'];
+  const SETTINGS_KEYS = ['minTransferMin', 'maxWaitMin', 'autoFill', 'speak', 'includeDisabled', 'slowTrains'];
   store.settings = store.settings || {};
   for (const k of SETTINGS_KEYS) if (k in store.settings) CFG[k] = store.settings[k];
   const prefs = (() => { try { return JSON.parse(localStorage.getItem(CFG.storeKey + '.ui')) || {}; } catch (e) { return {}; } })();
@@ -1217,7 +1261,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
         return c;
       }
       c.appendChild(h('div', 'ask', '<b>ebilet\'te yolculuğunu ara</b>Nereden, nereye ve tarihi seç, Ara\'ya bas.'));
-      c.appendChild(h('div', 'msg', 'Script o günün bütün kalkışlarına bakar. Dolu trenler için ara istasyonları sırayla forma yazar, ' +
+      c.appendChild(h('div', 'msg', 'Script o günün bütün hızlı trenlerine bakar. Dolu trenler için önce ana durakları, sonra küçük durakları forma yazar, ' +
         'her birinde sen Enter tuşuna basarsın. Belirli bir saat aralığı istersen sonra seçebilirsin.'));
       return c;
     }
@@ -1355,7 +1399,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   function trainRow(t, ls, dim) {
     const p = seatsOf(store.pairs[pairKey(t.id, ls.a, ls.b)]) || {};
     const row = h('div', 'row static' + (dim ? ' dim' : ''));
-    row.appendChild(h('span', 'tm', `${fmtTime(depOf(t))} → ${fmtTime(arrOf(t))}`));
+    row.appendChild(h('span', 'tm', `${fmtTime(depOf(t))} → ${fmtTime(arrOf(t))}${isSlow(t.id) ? ' · yavaş, aranmıyor' : ''}`));
     row.appendChild(p.usable > 0
       ? h('span', 'badge free', `${p.usable} boş · ${fmtPrice(p.price)}`)
       : h('span', 'badge full', 'dolu'));
@@ -1374,7 +1418,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     v.appendChild(h('h3', 'sec', `Son arama: ${routeOf(ls.a, ls.b)} · ${esc(fmtDay(ls.day))}`));
     if (own) v.appendChild(h('div', 'note', j.range
       ? `Kalkışı ${esc(rangeText(j.range))} olan seferler hesaba katılıyor; soluk olanlar aralığın dışında.`
-      : 'Bütün seferler hesaba katılıyor. Dolu olanlar için ara istasyonlardan rota aranır.'));
+      : 'Bütün hızlı seferler hesaba katılıyor. Dolu olanlar için ara istasyonlardan rota aranır. Yavaş trenler Ayarlar\'dan açılır.'));
     else if (partOfJourney(ls)) v.appendChild(h('div', 'note', 'Bu bir ara parça araması; sonuçlar rotalara eklendi.'));
     else if (onJourneyLine(ls)) v.appendChild(h('div', 'warnbox', `<b>Farklı gün</b>Bu arama ${esc(fmtDay(ls.day))} için, yolculuğun ${esc(fmtDay(j.day))}. Formdaki tarihi düzeltip tekrar ara.`));
     if (!ls.trains.length) {
@@ -1451,6 +1495,9 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
       v.appendChild(l);
     };
     check('autoFill', 'Sıradaki aramayı forma yaz', 'Her aramadan sonra formu otomatik doldurur');
+    check('slowTrains', 'Yavaş trenlere de bak',
+      'Kapalıyken yalnız hızlı trenler (YHT gibi) ve onların durakları aranır. Aynı yolu en hızlı trenin 1,5 katı ya da daha uzun sürede gidenler yavaş sayılır',
+      (on) => { render(); announce(on ? 'Yavaş trenler de aranıyor.' : 'Yavaş trenler aranmıyor.'); });
     check('includeDisabled', 'Engelli koltuklarını da say',
       'Tekerlekli sandalye (DSB) koltuklarını da boş yer sayar. Bu koltuklar engelli yolcular ve refakatçileri içindir; bilet alırken belge istenebilir',
       (on) => announce(on ? 'Engelli koltukları artık sayılıyor.' : 'Engelli koltukları artık sayılmıyor.'));
@@ -1480,5 +1527,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.13.2 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.14.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();
