@@ -2,7 +2,7 @@
   "name": "bilet",
   "version": "0.13.0",
   "private": true,
-  "description": "Bilet Bul: ebilet için resmi olmayan koltuk bulucu userscript'i ve testleri",
+  "description": "Bilet: ebilet için resmi olmayan koltuk bulucu userscript'i ve testleri",
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "build": "node scripts/build.js"
