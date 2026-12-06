@@ -1,5 +1,5 @@
 {
-  "name": "ebilet-koltuk-bulucu",
+  "name": "bilet",
   "version": "0.13.0",
   "private": true,
   "description": "Bilet Bul: ebilet için resmi olmayan koltuk bulucu userscript'i ve testleri",
