@@ -98,7 +98,7 @@ Panel klavyeyle, ekran okuyucuyla ve sesle kullanılabilir.
 - **Sesli bildirim.** Ayarlardan açılırsa aynı duyurular tarayıcının konuşma sentezi ile okunur. Yalnızca cihazda çalışan (`localService`) bir Türkçe ses kullanılır; metin hiçbir sunucuya gitmez. Böyle bir ses yoksa ayarlarda bunu söyler ve konuşmaz.
 - **Sesle kontrol.** Düğmelerin erişilebilir adı ekranda yazanı içerir. macOS Sesle Denetim, Windows Sesli Erişim ya da Android Voice Access ile "Formu doldur'a tıkla" gibi komutlar çalışır. Script kendi ses tanıması yapmaz: tarayıcıların konuşma tanıma API'si sesi bir sunucuya gönderiyor.
 
-Tanıtım sayfasında da dil, atlama bağlantısı, görsellerin metin karşılıkları ve klavyeyle çalışan sekmeler var. Testler bunları jsdom'da doğrular; gerçek bir ekran okuyucuyla (NVDA, VoiceOver) henüz denenmedi. Sorun görürsen [issue aç](https://github.com/yasarcelep/bilet/issues).
+Panel de tanıtım sayfası da WCAG 2.2 AA düzeyini hedefler. Sayfada dil, atlama bağlantısı, görsellerin metin karşılıkları, klavyeyle çalışan sekmeler, en az 4.5:1 yazı karşıtlığı (açık ve koyu temada) ve bir erişilebilirlik bölümü var. Testler bunları jsdom'da doğrular; gerçek bir ekran okuyucuyla (NVDA, VoiceOver) henüz denenmedi. Sorun görürsen [issue aç](https://github.com/yasarcelep/bilet/issues).
 
 ## Sınırlar
 

@@ -33,15 +33,17 @@ h1{font-weight:750;font-size:clamp(40px,5.6vw,64px);line-height:1.02;letter-spac
 .lead{font-size:19px;color:var(--muted);max-width:34ch;margin:0 0 28px}
 .actions{display:flex;flex-wrap:wrap;gap:12px}
 .btn{font:600 16px Geist,sans-serif;border-radius:999px;padding:13px 22px;min-height:48px;cursor:pointer;border:1px solid transparent;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
-.btn.primary{background:var(--red);color:#fff}
+.btn.primary{background:var(--red);color:light-dark(#fff,#0b0d10)}
 .btn.primary:hover{filter:brightness(1.07)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn.ghost:hover{background:var(--card)}
 .btn:focus-visible,a:focus-visible,.tab:focus-visible,pre:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:10;text-decoration:none;font-weight:600}
 .skip:focus{top:12px}
+.trust a{color:inherit}
+@media(forced-colors:active){.rail .s,.rail .d,.trust li::before{forced-color-adjust:none}.badge,.rail .sw{border:1px solid CanvasText}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-.btn.done{background:var(--green)}
+.btn.done{background:var(--green);color:light-dark(#fff,#0b0d10)}
 .trust{display:flex;flex-wrap:wrap;gap:8px 20px;margin:26px 0 0;padding:0;list-style:none;color:var(--muted);font-size:14px}
 .trust li::before{content:"✓ ";color:var(--green);font-weight:700}
 .stage{position:relative;border-radius:28px;background:var(--red);padding:clamp(20px,3.5vw,40px);overflow:hidden}
@@ -71,7 +73,7 @@ h2{font-weight:750;font-size:clamp(28px,3.4vw,38px);line-height:1.08;letter-spac
 .rail .n.l{transform:translateX(-8px)}.rail .n.r{transform:translateX(calc(-100% + 8px))}
 .badge{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px}
 .badge.no{background:var(--redsoft);color:var(--redtext)}
-.badge.yes{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.badge.yes{background:color-mix(in srgb,var(--green) 14%,transparent);color:light-dark(#06663a,var(--green))}
 .tabs{display:inline-flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;margin-bottom:18px}
 .tab{font:600 15px Geist,sans-serif;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 18px;min-height:40px;cursor:pointer}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -123,7 +125,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
         <button class="btn primary" id="copyTop" type="button">Kodu kopyala</button>
         <a class="btn ghost" href="#kullanim">Nasıl kullanılır</a>
       </div>
-      <ul class="trust"><li>Ücretsiz</li><li>Kurulum gerekmez</li><li>Veri tarayıcında kalır</li><li>Klavye ve ekran okuyucuyla kullanılır</li></ul>
+      <ul class="trust"><li>Ücretsiz</li><li><a href="https://github.com/yasarcelep/bilet/blob/main/LICENSE">Özgür yazılım (GPL-3.0)</a></li><li>Kurulum gerekmez</li><li>Veri tarayıcında kalır</li><li><a href="#erisilebilirlik">Erişilebilir: WCAG 2.2 AA hedefli</a></li></ul>
     </div>
     <div>
       <div class="compare hero-rail" id="compare"></div>
@@ -215,6 +217,19 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     <div><h3>Veri sende kalır</h3><p>Sonuçlar sadece senin tarayıcında 6 saat saklanır, hiçbir yere gönderilmez.</p></div>
     <div><h3>Herkes için</h3><p>Klavyeyle, ekran okuyucuyla ve sesle kullanılır. Sonuçlar istersen sesli okunur.</p></div>
     <div><h3>Bilet ebilet'ten</h3><p>Rotayı bulduktan sonra biletleri her zamanki gibi ebilet'te alırsın. Engelli (tekerlekli sandalye) koltukları varsayılan olarak sayılmaz; Ayarlar'dan açılabilir.</p></div>
+  </div>
+</section>
+<section class="band" id="erisilebilirlik" style="padding-top:0">
+  <div class="wrap">
+    <h2>Erişilebilirlik</h2>
+    <p class="sub">Panel de bu sayfa da <a href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a> AA düzeyini hedefler. Bir engelle karşılaşırsan <a href="https://github.com/yasarcelep/bilet/issues">GitHub'da bildir</a>.</p>
+    <ul class="a11y">
+      <li><b>Klavye:</b> her şey klavyeyle kullanılır, odak her zaman görünür. Sayfanın başında “İçeriğe geç” bağlantısı var.</li>
+      <li><b>Ekran okuyucu:</b> sayfa Türkçe olarak işaretli, başlıklar sıralı, çizimlerin metin karşılığı var. Panel her aramanın sonucunu duyurur.</li>
+      <li><b>Görme:</b> yazı ve arka plan karşıtlığı açık ve koyu temada en az 4.5:1. Sayfa sistemin açık/koyu tema ve hareket azaltma tercihine uyar; çizgiler Windows'un yüksek karşıtlık modunda da görünür kalır.</li>
+      <li><b>Sesle kontrol:</b> düğmelerin adı ekranda yazanla aynı.</li>
+    </ul>
+    <p class="note" style="max-width:70ch"><b>Bilinen sınırlar:</b> gerçek bir ekran okuyucuyla (NVDA, VoiceOver, TalkBack) ve Windows yüksek karşıtlık modunda henüz denenmedi; testler otomatik. ebilet sitesinin kendi erişilebilirliği bizim elimizde değil.</p>
   </div>
 </section>
 </main>

@@ -131,7 +131,13 @@ describe('tanıtım sayfası', () => {
     assert.ok(doc.querySelector('.hero #compare .rail'), 'the rail picture is in the hero');
     assert.match(doc.querySelector('.hero .warn[role=note]').textContent, /^⚠ Aktarma senin sorumluluğunda.*sorumluluğu bilet'te değil/);
     assert.ok(!doc.querySelector('.hero .panel'), 'the panel sample is below, not in the hero');
-    assert.deepEqual([...doc.querySelectorAll('.trust li')].map((l) => l.textContent).slice(0, 3), ['Ücretsiz', 'Kurulum gerekmez', 'Veri tarayıcında kalır']);
+    assert.deepEqual([...doc.querySelectorAll('.trust li')].map((l) => l.textContent),
+      ['Ücretsiz', 'Özgür yazılım (GPL-3.0)', 'Kurulum gerekmez', 'Veri tarayıcında kalır', 'Erişilebilir: WCAG 2.2 AA hedefli']);
+    const a11y = doc.querySelector('.trust a[href="#erisilebilirlik"]');
+    assert.ok(doc.getElementById('erisilebilirlik').querySelector('h2').textContent === 'Erişilebilirlik', 'the accessibility item links to its section');
+    assert.ok(a11y);
+    assert.match(doc.getElementById('erisilebilirlik').textContent, /Bilinen sınırlar:.*henüz denenmedi/, 'says what was not tested');
+    assert.doesNotMatch(doc.body.textContent, /açık kaynak|open source/i);
     const feat = doc.querySelector('.feat').textContent;
     assert.match(feat, /Ayarlar'dan açılabilir/);
     assert.doesNotMatch(feat, /hesaba katılmaz/);
