@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         Bilet Bul: ebilet için koltuk bulucu (resmi değil)
+// @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    tcdd-split-seat
 // @version      0.13.1
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.

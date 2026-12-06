@@ -54,7 +54,7 @@ ebilet her açıldığında kendiliğinden çalışsın istersen:
 3. [Scripti kur](https://raw.githubusercontent.com/yasarcelep/bilet/main/src/ebilet-koltuk-bulucu.user.js) bağlantısını aç. Tampermonkey kurulum ekranını gösterir, **Yükle**'ye bas. Güncellemeler aynı adresten gelir.
 4. [ebilet](https://ebilet.tcddtasimacilik.gov.tr/)'i yeni sekmede aç.
 
-Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et.
+Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et. Listede hem eski "Bilet Bul" hem yeni "bilet" scripti görünürse "Bilet Bul"u sil; ikisi açıkken iki panel çıkar.
 
 ## Kullanım
 
