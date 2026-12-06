@@ -89,8 +89,11 @@ describe('tanıtım sayfası', () => {
     assert.ok(!doc.querySelector('.found').closest('[role=img]'), 'badge is read as text, outside the picture');
     const cards = [...doc.querySelectorAll('.cmp')].map((c) => c.textContent);
     assert.match(cards[0], /^ebilet'in gösterdiği18:05 treni/);
-    assert.deepEqual([...doc.querySelectorAll('.leg')].map((l) => l.querySelector('.rail').getAttribute('aria-label') + ' ' + l.querySelector('.badge').textContent),
-      ['Ankara → İstanbul: dolu. Dolu', 'Ankara → Eskişehir: 1 koltuk boş. 1 koltuk boş', 'Eskişehir → İstanbul: 1 koltuk boş. 1 koltuk boş']);
+    const rails = [...doc.querySelectorAll('.cmp .rail')];
+    assert.deepEqual(rails.map((r) => r.getAttribute('aria-label')),
+      ['Ankara → İstanbul: dolu.', "Ankara → Eskişehir: 1 koltuk boş. Eskişehir'de koltuğunu değiştir. Eskişehir → İstanbul: 1 koltuk boş."], 'one line each');
+    assert.deepEqual(rails.map((r) => [...r.querySelectorAll('.badge')].map((b) => b.textContent)), [['Dolu'], ['1 koltuk boş', '1 koltuk boş']]);
+    assert.equal(rails[1].querySelector('.sw').textContent, '⇄ koltuğunu değiştir');
     assert.doesNotMatch(cards.join(' ') + doc.querySelector('.found').textContent, /₺/, 'no made-up fares in the page text');
     assert.match(doc.querySelector('.cap').textContent, /uydurma verilerle\. Fiyatlar gerçek değil/);
     const label = doc.querySelector('.panel').getAttribute('aria-label');
