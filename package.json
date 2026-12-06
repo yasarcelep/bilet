@@ -1,0 +1,15 @@
+{
+  "name": "ebilet-koltuk-bulucu",
+  "version": "0.8.1",
+  "private": true,
+  "description": "ebilet için resmi olmayan koltuk bulucu userscript'i ve testleri",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.0"
+  }
+}
