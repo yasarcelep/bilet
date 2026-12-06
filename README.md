@@ -32,23 +32,25 @@ Bir arama, iki istasyon arasındaki **bütün trenleri** kapsar. Bu yüzden birk
 
 ## Kurulum
 
-İki yol var. Tampermonkey ile bir kez kurarsın, yeni sürümler kendiliğinden gelir. Yalnızca denemek için konsol yeterli.
+Önerilen yol konsol: hiçbir şey kurman gerekmez.
 
-### Tampermonkey (kalıcı, önerilen)
+### Konsol (önerilen)
+
+1. ebilet'i aç, geliştirici konsolunu aç: `F12`, Mac'te `⌥ ⌘ J`.
+2. [Script dosyasının](src/ebilet-koltuk-bulucu.user.js) içeriğini yapıştır, Enter'a bas. Panel sağ altta görünür.
+
+Chrome ilk seferde yapıştırmayı engellerse `allow pasting` yaz, Enter'a bas. Sayfa yenilenince kodu tekrar yapıştırman gerekir.
+
+### Tampermonkey (isteğe bağlı)
+
+ebilet her açıldığında kendiliğinden çalışsın istersen:
 
 1. Tarayıcına [Tampermonkey](https://www.tampermonkey.net/) eklentisini kur.
 2. Chrome'da `chrome://extensions` → Tampermonkey → Ayrıntılar → **Allow User Scripts**'i aç.
 3. [Scripti kur](https://raw.githubusercontent.com/yasarcelep/bilet-bul/main/src/ebilet-koltuk-bulucu.user.js) bağlantısını aç. Tampermonkey kurulum ekranını gösterir, **Yükle**'ye bas. Güncellemeler aynı adresten gelir.
-4. [ebilet](https://ebilet.tcddtasimacilik.gov.tr/)'i yeni sekmede aç. Panel sağ altta görünür.
+4. [ebilet](https://ebilet.tcddtasimacilik.gov.tr/)'i yeni sekmede aç.
 
 Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et.
-
-### Konsol (hızlı deneme)
-
-1. ebilet'i aç, geliştirici konsolunu aç: `F12`, Mac'te `⌥ ⌘ J`.
-2. Script dosyasının içeriğini yapıştır, Enter'a bas.
-
-Chrome ilk seferde yapıştırmayı engellerse `allow pasting` yaz, Enter'a bas. Sayfa yenilenince kodu tekrar yapıştırman gerekir.
 
 ## Kullanım
 

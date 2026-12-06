@@ -113,8 +113,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
       <h1>Dolu görünen trende yer bul.</h1>
       <p class="lead">ebilet'te uçtan uca dolu görünen seferler için ara istasyonlardaki boş koltukları birleştirir, rotaları fiyatıyla gösterir.</p>
       <div class="actions">
-        <a class="btn primary" href="ebilet-koltuk-bulucu.user.js">Tampermonkey ile kur</a>
-        <button class="btn ghost" id="copyTop" type="button">Kodu kopyala</button>
+        <button class="btn primary" id="copyTop" type="button">Kodu kopyala</button>
         <a class="btn ghost" href="#kullanim">Nasıl kullanılır</a>
       </div>
       <ul class="trust"><li>Ücretsiz</li><li>Veri tarayıcında kalır</li><li>Klavye ve ekran okuyucuyla kullanılır</li></ul>
@@ -155,12 +154,12 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 <section class="band" id="kullanim">
   <div class="wrap">
     <h2>Nasıl kullanılır</h2>
-    <p class="sub">İki yol var. Tampermonkey ile bir kez kurarsın, yeni sürümler kendiliğinden gelir. Yalnızca denemek için konsol yeterli.</p>
+    <p class="sub">Önerilen yol konsol: kodu kopyala, ebilet'te konsola yapıştır, hiçbir şey kurman gerekmez. Her açılışta otomatik çalışsın istersen Tampermonkey sekmesine bak.</p>
     <div class="tabs" role="tablist" aria-label="Kurulum yolu">
-      <button class="tab" role="tab" id="t-tm" aria-selected="true" aria-controls="p-tm" type="button">Tampermonkey</button>
-      <button class="tab" role="tab" id="t-console" aria-selected="false" aria-controls="p-console" tabindex="-1" type="button">Konsol</button>
+      <button class="tab" role="tab" id="t-console" aria-selected="true" aria-controls="p-console" type="button">Konsol</button>
+      <button class="tab" role="tab" id="t-tm" aria-selected="false" aria-controls="p-tm" tabindex="-1" type="button">Tampermonkey</button>
     </div>
-    <div id="p-console" role="tabpanel" aria-labelledby="t-console" hidden>
+    <div id="p-console" role="tabpanel" aria-labelledby="t-console">
       <ol class="steps">
         <li>Aşağıdan <b>kodu kopyala</b>.</li>
         <li><a href="https://ebilet.tcddtasimacilik.gov.tr/">ebilet.tcddtasimacilik.gov.tr</a> sitesini aç.</li>
@@ -169,7 +168,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
       </ol>
       <p class="note">Chrome ilk seferde yapıştırmayı engellerse <code class="k">allow pasting</code> yaz, Enter'a bas. Sayfa yenilenince kodu tekrar yapıştırman gerekir.</p>
     </div>
-    <div id="p-tm" role="tabpanel" aria-labelledby="t-tm">
+    <div id="p-tm" role="tabpanel" aria-labelledby="t-tm" hidden>
       <ol class="steps">
         <li>Tarayıcına <b>Tampermonkey</b> eklentisini kur.</li>
         <li><code class="k">chrome://extensions</code> → Tampermonkey → Ayrıntılar → <b>Allow User Scripts</b>'i aç.</li>
@@ -242,7 +241,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     return `<div class="cmp"><h3>${c.h}</h3><p>${c.p}</p><div class="rail" role="img" aria-label="${c.alt}"><div class="t"></div>${segs}${dots}${names}</div><div style="margin-top:14px">${c.badge}</div></div>`;
   }).join('');
 
-  const tabs = [['t-tm', 'p-tm'], ['t-console', 'p-console']];
+  const tabs = [['t-console', 'p-console'], ['t-tm', 'p-tm']];
   const show = (id, focus) => tabs.forEach(([t, p]) => {
     const el = document.getElementById(t);
     el.setAttribute('aria-selected', String(t === id));

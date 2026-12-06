@@ -22,7 +22,9 @@ describe('tanıtım sayfası', () => {
     const src = fs.readFileSync(SRC, 'utf8');
     assert.equal(doc.getElementById('code').textContent, src.replace(/\n$/, ''));
     assert.equal(fs.readFileSync(path.join(out, 'ebilet-koltuk-bulucu.user.js'), 'utf8'), src);
-    assert.ok(doc.querySelector('a[href="ebilet-koltuk-bulucu.user.js"]'), 'install link');
+    const links = [...doc.querySelectorAll('a[href="ebilet-koltuk-bulucu.user.js"]')];
+    assert.equal(links.length, 1, 'one install link');
+    assert.ok(links[0].closest('#p-tm'), 'only inside the Tampermonkey tab');
   });
 
   it('dili, başlığı, ana bölgesi ve atlama bağlantısı var', () => {
@@ -48,14 +50,16 @@ describe('tanıtım sayfası', () => {
 
   it('kurulum sekmeleri klavyeyle çalışır', () => {
     const tm = doc.getElementById('t-tm'), con = doc.getElementById('t-console');
-    assert.equal(doc.getElementById(tm.getAttribute('aria-controls')).getAttribute('role'), 'tabpanel');
-    assert.equal(con.tabIndex, -1);
-    tm.focus();
-    tm.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    assert.equal(doc.activeElement, con);
-    assert.equal(con.getAttribute('aria-selected'), 'true');
-    assert.equal(doc.getElementById('p-console').hidden, false);
+    assert.equal(doc.getElementById(con.getAttribute('aria-controls')).getAttribute('role'), 'tabpanel');
+    assert.equal(con.getAttribute('aria-selected'), 'true', 'console is the default');
     assert.equal(doc.getElementById('p-tm').hidden, true);
+    assert.equal(tm.tabIndex, -1);
+    con.focus();
+    con.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    assert.equal(doc.activeElement, tm);
+    assert.equal(tm.getAttribute('aria-selected'), 'true');
+    assert.equal(doc.getElementById('p-tm').hidden, false);
+    assert.equal(doc.getElementById('p-console').hidden, true);
   });
 
   it('kopyalama sonucu ekran okuyucuya duyurulur', async () => {
