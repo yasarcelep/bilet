@@ -1,0 +1,10 @@
+{
+  "name": "bilet-bul",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "GPL-3.0-only"
+}

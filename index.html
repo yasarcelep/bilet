@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f4">
+    <title>Bilet Bul — Parçalı bilet arama</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./src/app.js"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <a class="brand" href="./" aria-label="Bilet Bul ana sayfa">
+          <span class="brand-icon" aria-hidden="true">↗</span>
+          <span>Bilet<span class="brand-accent">Bul</span></span>
+        </a>
+        <span class="top-note">Daha akıllı yolculuk</span>
+      </header>
+
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">Yolculuğunu kolaylaştır</p>
+        <h1 id="page-title">İki şehir arası,<br><span>en iyi parçalı bilet.</span></h1>
+        <p class="intro">Tek bir rota yerine aktarmalı seçenekleri keşfet. Toplam fiyatı ve yolculuk süresini tek bakışta karşılaştır.</p>
+      </section>
+
+      <section class="search-panel" aria-label="Parçalı bilet ara">
+        <form id="search-form">
+          <label>
+            <span class="field-label">Nereden</span>
+            <input id="origin" name="origin" list="cities" placeholder="Örn. İstanbul" autocomplete="off" required>
+          </label>
+          <span class="direction" aria-hidden="true">→</span>
+          <label>
+            <span class="field-label">Nereye</span>
+            <input id="destination" name="destination" list="cities" placeholder="Örn. İzmir" autocomplete="off" required>
+          </label>
+          <datalist id="cities">
+            <option value="İstanbul"></option>
+            <option value="Ankara"></option>
+            <option value="Eskişehir"></option>
+            <option value="İzmir"></option>
+            <option value="Bursa"></option>
+          </datalist>
+          <label>
+            <span class="field-label">Yolculuk tarihi</span>
+            <input id="travel-date" name="travel-date" type="date" required>
+          </label>
+          <button type="submit">Biletleri bul <span aria-hidden="true">↗</span></button>
+        </form>
+        <p class="demo-note">Şu an örnek sefer verileri kullanılıyor; gerçek bilet fiyatı ve uygunluğu gösterilmez.</p>
+      </section>
+
+      <section class="results-section" aria-live="polite">
+        <div class="results-heading">
+          <div>
+            <p class="eyebrow">Arama sonuçları</p>
+            <h2>Parçalı seçenekler</h2>
+          </div>
+          <p id="search-status">Şehirleri seçip aramayı başlatın.</p>
+        </div>
+        <div id="results" class="results-grid"></div>
+      </section>
+
+      <footer>
+        <p>Az uğraş, daha iyi rota. <span>İyi yolculuklar.</span></p>
+      </footer>
+    </main>
+  </body>
+</html>
