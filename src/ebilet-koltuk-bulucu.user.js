@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ebilet için Koltuk Bulucu (resmi değil)
 // @namespace    tcdd-split-seat
-// @version      0.8.1
+// @version      0.8.2
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı siz Enter ile başlatırsınız.
 // @match        https://ebilet.tcddtasimacilik.gov.tr/*
 // @run-at       document-start
@@ -277,6 +277,7 @@
     }
     addLog({ a, b, day, kind: trains.length ? 'ok' : 'empty', n: trains.length, free, changes });
     store.searched[searchedKey(a, b, day)] = now;
+    if (J() && J().day === day) J().ts = now;   // still in use: keep it past maxAgeMs
     save();
     state.lastSearch = { a, b, day, trains };
     ui.fillMsg = '';
@@ -309,20 +310,31 @@
     return list;
   }
 
-  function toggleTick(t) {
+  // Tick a train of the last search; starts the journey on the first tick.
+  function addTick(t) {
     const ls = state.lastSearch;
-    if (!J()) store.journey = { o: ls.a, d: ls.b, day: ls.day, ticks: [], trainStops: {}, ts: Date.now() };
+    if (!J()) store.journey = { o: ls.a, d: ls.b, day: ls.day, ticks: [], trainStops: {}, tickDep: {}, ts: Date.now() };
     const j = J();
-    const i = j.ticks.indexOf(t.id);
     j.tickDep = j.tickDep || {};
-    if (i >= 0) { j.ticks.splice(i, 1); delete j.trainStops[t.id]; delete j.tickDep[t.id]; }
-    else {
-      j.ticks.push(t.id);
-      j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name }));
-      j.tickDep[t.id] = depOf(t);
-    }
+    j.ts = Date.now();
+    ui.lastFilledKey = null;
+    if (j.ticks.includes(t.id)) return;
+    j.ticks.push(t.id);
+    j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name }));
+    j.tickDep[t.id] = depOf(t);
+  }
+  // Untick; the journey ends with its last tick.
+  function dropTick(id) {
+    const j = J();
+    if (!j) return;
+    j.ticks = j.ticks.filter((x) => x !== id);
+    delete j.trainStops[id];
+    if (j.tickDep) delete j.tickDep[id];
     if (!j.ticks.length) store.journey = null;
     ui.lastFilledKey = null;
+  }
+  function toggleTick(t) {
+    if (J() && J().ticks.includes(t.id)) dropTick(t.id); else addTick(t);
     save(); render();
   }
 
@@ -681,7 +693,11 @@ button{font:inherit}
     const found = j && j.ticks.length ? findRoutes() : null;
     const routes = found ? found.routes.slice().sort(SORTS[ui.sort].fn) : [];
     const ns = found ? nextSearch(found) : { next: null, left: 0 };
-    const done = j ? Object.keys(store.searched).filter((k) => k.endsWith('|' + j.day)).length : 0;
+    let done = 0;
+    if (found) {
+      const st = found.stations;
+      for (let i = 0; i < st.length - 1; i++) for (let k = i + 1; k < st.length; k++) if (store.searched[searchedKey(st[i], st[k], j.day)]) done++;
+    }
     return { j, found, routes, next: ns.next, left: ns.left, done };
   }
 
@@ -721,8 +737,9 @@ button{font:inherit}
   }
 
   function pill(m) {
-    const best = m.routes[0];
-    const sub = !m.j ? 'hazır' : best ? `${m.routes.length} rota · en ucuz ${fmtPrice(Math.min(...m.routes.map((r) => r.price ?? 1e12)))}` : m.next ? 'aramalar sürüyor' : 'yer yok';
+    const prices = m.routes.map((r) => r.price).filter((p) => p != null);
+    const cheapest = prices.length ? ` · en ucuz ${fmtPrice(Math.min(...prices))}` : '';
+    const sub = !m.j ? 'hazır' : m.routes.length ? `${m.routes.length} rota${cheapest}` : m.next ? 'aramalar sürüyor' : 'yer yok';
     return button(`Koltuk Bulucu <small>${esc(sub)}</small>`, 'pill', () => { ui.collapsed = false; savePrefs(); render(); }, { 'aria-label': 'Paneli aç' });
   }
 
@@ -835,15 +852,7 @@ button{font:inherit}
     return c;
   }
 
-  function removeTick(id) {
-    const j = J();
-    j.ticks = j.ticks.filter((x) => x !== id);
-    delete j.trainStops[id];
-    if (j.tickDep) delete j.tickDep[id];
-    if (!j.ticks.length) store.journey = null;
-    ui.lastFilledKey = null;
-    save(); render();
-  }
+  function removeTick(id) { dropTick(id); save(); render(); }
 
   /* ---------- Seferler ---------- */
   function trainsView() {
@@ -896,25 +905,13 @@ button{font:inherit}
         const a = h('div', 'acts');
         a.style.marginTop = '8px';
         a.appendChild(button('Dolu olanların hepsini seç', 'btn', () => {
-          for (const t of untick) { const p = store.pairs[pairKey(t.id, ls.a, ls.b)] || {}; if (!(p.usable > 0)) toggleTickQuiet(t); }
+          for (const t of untick) { const p = store.pairs[pairKey(t.id, ls.a, ls.b)] || {}; if (!(p.usable > 0)) addTick(t); }
           save(); render();
         }));
         v.appendChild(a);
       }
     }
     return seatsBlock(v);
-  }
-
-  function toggleTickQuiet(t) {
-    const ls = state.lastSearch;
-    if (!J()) store.journey = { o: ls.a, d: ls.b, day: ls.day, ticks: [], trainStops: {}, tickDep: {}, ts: Date.now() };
-    const j = J();
-    j.tickDep = j.tickDep || {};
-    if (j.ticks.includes(t.id)) return;
-    j.ticks.push(t.id);
-    j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name }));
-    j.tickDep[t.id] = depOf(t);
-    ui.lastFilledKey = null;
   }
 
   function seatsBlock(v) {
@@ -996,5 +993,5 @@ button{font:inherit}
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[koltuk-bulucu] v0.8.1 yüklendi — siteye istek atmaz; her aramayı siz başlatırsınız.', 'color:#e30a17');
+  console.info('%c[koltuk-bulucu] v0.8.2 yüklendi — siteye istek atmaz; her aramayı siz başlatırsınız.', 'color:#e30a17');
 })();
