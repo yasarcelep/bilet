@@ -1,6 +1,6 @@
 {
   "name": "bilet",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "private": true,
   "description": "Bilet: ebilet için resmi olmayan koltuk bulucu userscript'i ve testleri",
   "scripts": {

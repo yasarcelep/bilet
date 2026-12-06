@@ -282,10 +282,11 @@ function resume(win) { clickText(win, '.next .btn', 'Devam et'); }
 /** The Seferler row whose departure is "HH:MM". */
 const rowAt = (win, t) => all(win, '.row').find((r) => textOf(r.querySelector('.tm')).startsWith(t));
 
-/** Set the departure-time range ("HH:MM", "HH:MM"); no arguments: all day. */
-function setRange(win, from, to) {
+/** Set the departure-time range ("HH:MM", "HH:MM"), or with by 'arr' the arrival one; no arguments: all day. */
+function setRange(win, from, to, by) {
   root(win).querySelector('[data-k=range]').click();
   if (from == null) return clickText(win, '.rng .btn', 'Tüm gün');
+  if (by) root(win).querySelector(`[data-k=rby-${by}]`).click();
   const [f, t] = all(win, '.rng input[type=time]');
   f.value = from; f.dispatchEvent(new win.Event('input'));
   t.value = to; t.dispatchEvent(new win.Event('input'));

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.18.0
+// @version      0.19.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -457,6 +457,12 @@
     return f <= t ? x >= f && x <= t : x >= f || x <= t;
   }
   const rangeText = (r) => (r ? `${r.from}–${r.to} arası` : 'tüm gün');
+  // The range is on departure (default) or, if by: 'arr', on arrival at the destination.
+  const byArr = (r) => !!(r && r.by === 'arr');
+  const rangeName = (r) => (byArr(r) ? 'Varış saati' : 'Kalkış saati');
+  // When a train of the journey leaves the origin or reaches the destination.
+  const trainAt = (t, st) => { const s = (J().trainStops[t] || []).find((x) => x.id === st); return s ? s.at : null; };
+  const trainInRange = (t) => { const j = J(); return byArr(j.range) ? inRange(trainAt(t, j.d), j.range) : inRange(j.deps[t], j.range); };
 
   // Ordered station list of the journey, merged from all ticked trains.
   function journeyStations() {
@@ -515,8 +521,10 @@
     return from;
   }
 
-  // A first leg must leave the origin within the departure-time range.
-  const firstLegOk = (e) => inRange(e.dep, J().range);
+  // A first leg must leave the origin within the departure-time range;
+  // with an arrival range, the last leg must reach the destination within it.
+  const firstLegOk = (e) => byArr(J().range) || inRange(e.dep, J().range);
+  const lastLegOk = (e) => !byArr(J().range) || inRange(e.arr, J().range);
 
   function findRoutes() {
     const j = J();
@@ -528,7 +536,7 @@
       return p && p.usable >= need();
     };
     const dfs = (st, arrT, last, legs) => {
-      if (st === j.d) { routes.push(legs); return; }
+      if (st === j.d) { if (lastLegOk(legs[legs.length - 1])) routes.push(legs); return; }
       if (legs.length >= CFG.maxLegs || routes.length > 400) return;
       for (const e of edges.get(st) || []) {
         if (!legs.length) { if (!firstLegOk(e)) continue; }
@@ -622,7 +630,7 @@
     // seats count once the pair is searched (again): after a re-check old ones do not
     const free = (t) => (a, b) => { const p = asked(a, b) && seatsOf(store.pairs[pairKey(t, a, b)]); return !!(p && p.usable >= need()); };
     const stops = new Map(useTrains().map((t) => [t, (j.trainStops[t] || []).map((s) => s.id)]));
-    const trains = useTrains().filter((t) => inRange(j.deps[t], j.range) && stops.get(t).length > 1 && !(j.more || []).includes(t));
+    const trains = useTrains().filter((t) => trainInRange(t) && stops.get(t).length > 1 && !(j.more || []).includes(t));
     const going = trains.filter((t) => ownRoute(stops.get(t), j.o, j.d, free(t)));
     return { j, asked, free, stops, trains, going };
   }
@@ -996,6 +1004,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
 .rng{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:12.5px;color:#4b5563}
 .rng.edit{display:block;padding:10px;border:1px solid #e5e7eb;border-radius:12px;background:#fff}
 .rng.edit label{display:inline-flex;flex-direction:column;gap:2px;margin:0 10px 8px 0;font-size:12px;color:#4b5563}
+.rng .seg{display:flex;gap:6px;margin-bottom:8px}
 .rng input{font:inherit;font-size:16px;padding:4px 6px;border:1px solid #d1d5db;border-radius:8px}
 .rng input:focus-visible{outline:2px solid #e30a17;outline-offset:2px}
 .box{width:20px;height:20px;border-radius:6px;border:2px solid #d1d5db;flex:none;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}
@@ -1255,7 +1264,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   function editRange() {
     const j = J(), deps = Object.values(j.deps).filter((x) => x != null).sort((x, y) => x - y);
     const r = j.range || { from: deps.length ? fmtTime(deps[0]) : '06:00', to: deps.length ? fmtTime(deps[deps.length - 1]) : '23:59' };
-    Object.assign(ui, { rangeEdit: { from: r.from, to: r.to, was: ui.paused }, paused: true, fill: null, fillMsg: '', lastFilledKey: null, focusKey: 'rf' });
+    Object.assign(ui, { rangeEdit: { from: r.from, to: r.to, by: r.by || 'dep', was: ui.paused }, paused: true, fill: null, fillMsg: '', lastFilledKey: null, focusKey: 'rf' });
     render();
   }
   function setRange(r) {
@@ -1264,18 +1273,27 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     Object.assign(ui, { rangeEdit: null, paused: false, fill: null, fillMsg: '', lastFilledKey: null, focusKey: '@primary' });
     save(); render();
     const m = model();
-    announce(`Kalkış saati: ${rangeText(r)}. ${m.routes.length ? `${m.routes.length} rota.` : 'Henüz rota yok.'}${m.next ? ` Sıradaki arama: ${title(nameOf(m.next.a))} → ${title(nameOf(m.next.b))}.` : ''}`);
+    announce(`${rangeName(r)}: ${rangeText(r)}. ${m.routes.length ? `${m.routes.length} rota.` : 'Henüz rota yok.'}${m.next ? ` Sıradaki arama: ${title(nameOf(m.next.a))} → ${title(nameOf(m.next.b))}.` : ''}`);
   }
   function rangeBox(m) {
     const e = ui.rangeEdit;
     if (!e) {
-      const d = h('div', 'rng', `<span>Kalkış saati: <b>${esc(rangeText(m.j.range))}</b></span>`);
-      d.appendChild(button(m.j.range ? 'Değiştir' : 'Aralık seç', 'btn link', editRange, { 'data-k': 'range', 'aria-label': `Kalkış saati aralığı: ${rangeText(m.j.range)}. ${m.j.range ? 'Değiştir' : 'Aralık seç'}` }));
+      const d = h('div', 'rng', `<span>${rangeName(m.j.range)}: <b>${esc(rangeText(m.j.range))}</b></span>`);
+      d.appendChild(button(m.j.range ? 'Değiştir' : 'Aralık seç', 'btn link', editRange, { 'data-k': 'range', 'aria-label': `${rangeName(m.j.range)} aralığı: ${rangeText(m.j.range)}. ${m.j.range ? 'Değiştir' : 'Aralık seç'}` }));
       return d;
     }
     const f = h('div', 'rng edit');
     f.setAttribute('role', 'group');
-    f.setAttribute('aria-label', 'Kalkış saati aralığı');
+    f.setAttribute('aria-label', `${rangeName(e)} aralığı`);
+    // Kalkış / Varış: which end of the trip the range is on
+    const by = h('div', 'seg');
+    by.setAttribute('role', 'group');
+    by.setAttribute('aria-label', 'Aralık neye göre');
+    for (const [k, label] of [['dep', 'Kalkış'], ['arr', 'Varış']]) {
+      by.appendChild(button(label, e.by === k ? 'btn primary' : 'btn', () => { e.by = k; ui.focusKey = 'rby-' + k; render(); },
+        { 'data-k': 'rby-' + k, 'aria-pressed': String(e.by === k) }));
+    }
+    f.appendChild(by);
     const time = (k, label) => {
       const l = h('label', null, `<span>${label}</span>`);
       const i = document.createElement('input');
@@ -1286,7 +1304,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     };
     f.append(time('from', 'En erken'), time('to', 'En geç'));
     const a = h('div', 'acts');
-    a.appendChild(button('Uygula', 'btn primary', () => { if (e.from && e.to) setRange({ from: e.from, to: e.to }); }, { 'data-k': 'range-ok' }));
+    a.appendChild(button('Uygula', 'btn primary', () => { if (e.from && e.to) setRange(e.by === 'arr' ? { from: e.from, to: e.to, by: 'arr' } : { from: e.from, to: e.to }); }, { 'data-k': 'range-ok' }));
     a.appendChild(button('Tüm gün', 'btn', () => setRange(null)));
     a.appendChild(button('Vazgeç', 'btn', () => { Object.assign(ui, { paused: e.was, rangeEdit: null, focusKey: 'range' }); render(); }));
     f.appendChild(a);
@@ -1464,7 +1482,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     const own = sameJourney(ls);
     v.appendChild(h('h3', 'sec', `Son arama: ${routeOf(ls.a, ls.b)} · ${esc(fmtDay(ls.day))}`));
     if (own) v.appendChild(h('div', 'note', j.range
-      ? `Kalkışı ${esc(rangeText(j.range))} olan seferler hesaba katılıyor; soluk olanlar aralığın dışında.`
+      ? `${byArr(j.range) ? 'Varışı' : 'Kalkışı'} ${esc(rangeText(j.range))} olan seferler hesaba katılıyor; soluk olanlar aralığın dışında.`
       : 'Bütün hızlı seferler hesaba katılıyor. Dolu olanlar için ara istasyonlardan rota aranır. Yavaş trenler Ayarlar\'dan açılır.'));
     else if (partOfJourney(ls)) v.appendChild(h('div', 'note', 'Bu bir ara parça araması; sonuçlar rotalara eklendi.'));
     else if (onJourneyLine(ls)) v.appendChild(h('div', 'warnbox', `<b>Farklı gün</b>Bu arama ${esc(fmtDay(ls.day))} için, yolculuğun ${esc(fmtDay(j.day))}. Formdaki tarihi düzeltip tekrar ara.`));
@@ -1472,7 +1490,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
       v.appendChild(h('div', 'warnbox', '<b>Bu parçada sefer yok</b>Rota hesabında atlandı.'));
       return seatsBlock(v);
     }
-    for (const t of byDep(ls.trains)) v.appendChild(trainRow(t, ls, own && !inRange(depOf(t), j.range)));
+    for (const t of byDep(ls.trains)) v.appendChild(trainRow(t, ls, own && !inRange(byArr(j.range) ? arrOf(t) : depOf(t), j.range)));
     return seatsBlock(v);
   }
 
@@ -1574,5 +1592,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.18.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.19.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

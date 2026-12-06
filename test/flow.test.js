@@ -62,6 +62,21 @@ describe('arama akışı ve takip', () => {
     assert.doesNotMatch(H.text(win, '.next'), /Başka saatlere de bak/, 'no train left that goes the whole way');
   });
 
+  it('saat aralığı varışa göre de seçilir: yalnız o saatte varan trenler ve rotalar', async () => {
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'IST');
+    H.root(win).querySelector('[data-k=range]').click();
+    assert.equal(H.root(win).querySelector('[data-k=rby-dep]').getAttribute('aria-pressed'), 'true', 'departure by default');
+    H.clickText(win, '.rng .btn', 'Vazgeç');
+    H.setRange(win, '22:00', '22:40', 'arr');           // the 17:50 (22:20) and the 18:05 (22:35)
+    assert.match(H.text(win), /Varış saati: 22:00–22:40 arası/);
+    await H.runAllSearches(win, server);
+    const routes = H.routes(win);
+    assert.ok(routes.some((r) => /^18:05 → 22:35/.test(r.times)), routes.map((r) => r.times).join('; '));
+    assert.ok(routes.every((r) => { const m = r.times.match(/→ (\d\d):(\d\d)/); return m && m[1] + m[2] >= '2200' && m[1] + m[2] <= '2240'; }),
+      routes.map((r) => r.times).join('; '));
+  });
+
   it('ortadaki durağa yer yoksa daha yakın durağa bakar; yer olmayan durağın devamını sormaz', async () => {
     const sc = server.scenario;
     for (const k of Object.keys(sc.seats)) if (k.includes('|ANK>POL')) delete sc.seats[k];
