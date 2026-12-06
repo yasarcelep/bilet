@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
-// @namespace    tcdd-split-seat
-// @version      0.13.1
+// @namespace    https://bilet.sarman.tools
+// @version      0.13.2
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -49,15 +49,15 @@
 
 (() => {
   'use strict';
-  if (window.__tcddSplitLoaded) return;
-  window.__tcddSplitLoaded = true;
+  if (window.__biletLoaded) return;
+  window.__biletLoaded = true;
 
   const CFG = {
     searchMatch: /\/train-availability(\?|$)/i,
     seatMatch: /seat|vagon|wagon|coach/i,
     ignoredClassCodes: ['DSB'],
     ignoredClassRe: /tekerlek|engel|wheelchair/i,
-    storeKey: 'tcddSplit.v6',
+    storeKey: 'bilet.v6',
     maxAgeMs: 6 * 3600 * 1000,
     minTransferMin: 10,   // farklı trene geçişte en az bekleme
     maxWaitMin: 240,      // bir istasyonda en çok bekleme
@@ -68,7 +68,7 @@
     includeDisabled: false, // engelli (DSB) koltuklarını da boş yer say
     debug: false,
   };
-  const log = (...a) => CFG.debug && console.log('[tcdd-split]', ...a);
+  const log = (...a) => CFG.debug && console.log('[bilet]', ...a);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* ------------------------------------------------------------------ *
@@ -82,6 +82,16 @@
    *              trainStops:{id:[stops]}, deps:{id:ms}, ts }            *
    *  log:      [{ ts, a, b, day, kind, n, free, status, changes }]      *
    * ------------------------------------------------------------------ */
+  // Up to 0.13.1 the data was kept under an older key; move it over once.
+  for (const sfx of ['', '.ui']) {
+    try {
+      const old = 'tcddSplit.v6' + sfx, v = localStorage.getItem(old);
+      if (v != null) {
+        if (localStorage.getItem(CFG.storeKey + sfx) == null) localStorage.setItem(CFG.storeKey + sfx, v);
+        localStorage.removeItem(old);
+      }
+    } catch (e) { /* ignore */ }
+  }
   function emptyStore() { return { pairs: {}, searched: {}, missed: {}, failed: {}, names: {}, journey: null, log: [] }; }
   function load() {
     try {
@@ -106,7 +116,7 @@
     rangeEdit: null,  // the departure-time range being edited: { from, to, was }
   };
   const state = { lastSearch: null, lastSeat: null, store };
-  window.__tcddSplit = state;
+  window.__bilet = state;
 
   const pairKey = (trainId, a, b) => `${trainId}|${a}>${b}`;
   const searchedKey = (a, b, day) => `${a}>${b}|${day}`;
@@ -924,7 +934,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     if (host && document.body && document.body.contains(host)) return true;
     if (!document.body) return false;
     host = document.createElement('div');
-    host.id = 'tcdd-split-panel';
+    host.id = 'bilet-panel';
     host.lang = 'tr';
     host.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;';
     root = host.attachShadow({ mode: 'open' });
@@ -1074,7 +1084,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     const go = (id) => { ui.tab = id; ui.focusKey = 'tab:' + id; render(); };
     for (const [id, label, n] of defs) {
       tabs.appendChild(button(`${label}${n ? `<em>${n}</em>` : ''}`, 'tab', () => go(id), {
-        role: 'tab', id: 'tcdd-tab-' + id, 'aria-selected': String(tab === id), 'aria-controls': 'tcdd-tabpanel',
+        role: 'tab', id: 'bilet-tab-' + id, 'aria-selected': String(tab === id), 'aria-controls': 'bilet-tabpanel',
         tabindex: tab === id ? '0' : '-1', 'data-k': 'tab:' + id,
       }));
     }
@@ -1089,9 +1099,9 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     });
     card.appendChild(tabs);
     const body = h('div', 'body');
-    body.id = 'tcdd-tabpanel';
+    body.id = 'bilet-tabpanel';
     body.setAttribute('role', 'tabpanel');
-    body.setAttribute('aria-labelledby', 'tcdd-tab-' + tab);
+    body.setAttribute('aria-labelledby', 'bilet-tab-' + tab);
     body.tabIndex = 0;
     body.appendChild(tab === 'routes' ? routesView(m) : tab === 'trains' ? trainsView(m) : logView());
     card.appendChild(body);
@@ -1470,5 +1480,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet-bul] v0.13.1 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.13.2 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

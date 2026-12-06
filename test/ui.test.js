@@ -14,7 +14,7 @@ describe('panel arayüzü', () => {
 
   it('panel shadow root içinde açılır ve boş durumda ne yapılacağını söyler', async () => {
     const win = await H.openPage(server);
-    const host = win.document.getElementById('tcdd-split-panel');
+    const host = win.document.getElementById('bilet-panel');
     assert.ok(host.shadowRoot, 'rendered in a shadow root');
     assert.equal(host.children.length, 0, 'nothing in the page DOM besides the host');
     assert.match(H.text(win, 'header'), /bilet/);
@@ -31,7 +31,7 @@ describe('panel arayüzü', () => {
     assert.equal(H.phase(win), 'run');
     assert.match(H.text(win, 'header'), /Ankara Gar → İstanbul\(Söğütlüçeşme\) · 6 Aralık/);
     assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK']);
-    const j = win.__tcddSplit.store.journey;
+    const j = win.__bilet.store.journey;
     assert.equal(j.range, null, 'all day');
     assert.deepEqual([...j.trains].sort(), [209996, 210116, 210294, 210462, 210566]);
     assert.match(H.text(win, '.next .rng'), /Kalkış saati: tüm gün Aralık seç/);
@@ -116,8 +116,8 @@ describe('panel arayüzü', () => {
     H.clickText(win, '.btn', 'Tüm verileri sil');
     assert.match(H.text(win, 'header'), /ebilet'te yolculuğunu ara/);
     assert.equal(H.phase(win), 'start');
-    assert.equal(win.__tcddSplit.store.log.length, 0);
-    assert.equal(win.__tcddSplit.store.journey, null);
+    assert.equal(win.__bilet.store.log.length, 0);
+    assert.equal(win.__bilet.store.journey, null);
   });
 
   it('sayfa ya da panel hiçbir senaryoda JavaScript hatası vermez', async () => {

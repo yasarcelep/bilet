@@ -75,9 +75,9 @@ describe('yakalama ve ayrıştırma', () => {
       x.onload = () => setTimeout(resolve, 20);
       x.send('{}');
     });
-    assert.equal(win.__tcddSplit.lastSearch, null);
+    assert.equal(win.__bilet.lastSearch, null);
     assert.equal(H.phase(win), 'start');
-    assert.equal(win.__tcddSplit.store.log.length, 0);
+    assert.equal(win.__bilet.store.log.length, 0);
   });
 
   it('"sefer yok" (HTTP 400, kod 604) yanıtını boş sonuç olarak kaydeder', async () => {
@@ -85,8 +85,8 @@ describe('yakalama ve ayrıştırma', () => {
     await H.search(win, server, 'ANK', 'ERY');
     assert.equal(H.phase(win), 'start', 'nothing to search for a trip without trains');
     assert.match(H.text(win, '.next'), /Sefer bulunamadı 6 Aralık günü Ankara Gar → Eryaman YHT arasında sefer yok/);
-    assert.equal(win.__tcddSplit.lastSearch.trains.length, 0);
-    assert.equal(win.__tcddSplit.store.log.length, 1);
+    assert.equal(win.__bilet.lastSearch.trains.length, 0);
+    assert.equal(win.__bilet.store.log.length, 1);
   });
 
   it('başka hatalarda mesaj gösterir ve geçmişe hata olarak yazar', async () => {
@@ -124,7 +124,7 @@ describe('yakalama ve ayrıştırma', () => {
     const win = await H.openPage(server);
     const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'ebilet-koltuk-bulucu.user.js'), 'utf8');
     win.eval(src);
-    assert.equal(win.document.querySelectorAll('#tcdd-split-panel').length, 1);
+    assert.equal(win.document.querySelectorAll('#bilet-panel').length, 1);
     await H.search(win, server, 'ANK', 'IST');
     H.openTab(win, 'Geçmiş');
     assert.equal(H.all(win, '.log').length, 1, 'one search, logged once');

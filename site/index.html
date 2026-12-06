@@ -26,9 +26,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-se
 a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
 .band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1160px;margin:0 auto}
-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
-nav a{font-size:15px;color:var(--muted);text-decoration:none}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,64px);align-items:center}
 h1{font-weight:750;font-size:clamp(40px,5.6vw,64px);line-height:1.02;letter-spacing:-.035em;margin:0 0 18px}
 .lead{font-size:19px;color:var(--muted);max-width:34ch;margin:0 0 28px}
@@ -103,15 +102,14 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 .a11y{margin:0;padding-left:20px;color:var(--muted);max-width:70ch}
 .a11y li{margin:6px 0}
 @media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.lead{max-width:none}}
-@media(max-width:700px){.compare,.feat{grid-template-columns:minmax(0,1fr)}nav a{display:none}}
+@media(max-width:700px){.compare,.feat{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <a class="skip" href="#main">İçeriğe geç</a>
 <header class="band" style="padding-block:0">
-  <nav class="wrap" aria-label="Site">
+  <div class="wrap bar">
     <div class="logo">bilet</div>
-    <a href="#kod">Kodu al</a>
-  </nav>
+  </div>
 </header>
 
 <main id="main" tabindex="-1">

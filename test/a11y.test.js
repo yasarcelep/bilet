@@ -39,7 +39,7 @@ describe('erişilebilirlik', () => {
     const card = H.root(win).querySelector('.card');
     assert.equal(card.getAttribute('aria-label'), 'bilet');
     assert.equal(H.root(win).querySelector('h2').textContent, 'bilet');
-    assert.equal(win.document.getElementById('tcdd-split-panel').lang, 'tr');
+    assert.equal(win.document.getElementById('bilet-panel').lang, 'tr');
   });
 
   it('arama sonucu ekran okuyucuya duyurulur', async () => {
@@ -100,17 +100,17 @@ describe('erişilebilirlik', () => {
     const tabs = () => H.all(win, '[role=tab]');
     assert.deepEqual(tabs().map((t) => t.tabIndex), [-1, 0, -1], 'only the open tab is in the tab order');
     const panel = H.root(win).querySelector('[role=tabpanel]');
-    assert.equal(panel.getAttribute('aria-labelledby'), 'tcdd-tab-trains');
+    assert.equal(panel.getAttribute('aria-labelledby'), 'bilet-tab-trains');
     assert.ok(tabs().every((t) => t.getAttribute('aria-controls') === panel.id));
     tabs()[1].focus();
     focused(win).dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    assert.equal(focused(win).id, 'tcdd-tab-log');
+    assert.equal(focused(win).id, 'bilet-tab-log');
     assert.equal(focused(win).getAttribute('aria-selected'), 'true');
     assert.match(H.text(win, '[role=tabpanel]'), /Ankara Gar → İstanbul\(Söğütlüçeşme\)/);
     focused(win).dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    assert.equal(focused(win).id, 'tcdd-tab-routes', 'wraps around');
+    assert.equal(focused(win).id, 'bilet-tab-routes', 'wraps around');
     focused(win).dispatchEvent(new win.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
-    assert.equal(focused(win).id, 'tcdd-tab-log');
+    assert.equal(focused(win).id, 'bilet-tab-log');
   });
 
   it('düğmelerin adı ekranda görünen yazıyı içerir (sesli komutla tıklanabilir)', async () => {

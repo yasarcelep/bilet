@@ -50,7 +50,7 @@ describe('tanıtım sayfası', () => {
     const sample = new JSDOM(`<body>${tpl[1]}</body>`).window.document;
     assert.ok(sample.querySelector('style').textContent.includes('.card{'), "the panel's own CSS");
     assert.equal(sample.querySelector('h2').textContent, 'bilet');
-    assert.equal(sample.querySelector('[role=tab][aria-selected=true]').id, 'tcdd-tab-routes');
+    assert.equal(sample.querySelector('[role=tab][aria-selected=true]').id, 'bilet-tab-routes');
     assert.match(sample.body.textContent, /Duraklatıldı/);
     assert.match(sample.body.textContent, /Sıradaki arama/);
     assert.match(sample.body.textContent, /Kalkış saati: tüm gün/);

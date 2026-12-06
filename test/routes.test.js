@@ -103,7 +103,7 @@ describe('rota hesabı', () => {
     const deps = new Set(H.routes(win).map((r) => r.times.slice(0, 5)));
     assert.deepEqual([...deps].sort(), ['17:50', '18:05']);
     assert.match(H.text(win, '.next .rng'), /Kalkış saati: 17:45–18:10 arası/);
-    assert.equal(win.__tcddSplit.store.log.length, 6, 'the 17:25, 18:30 and 21:00 need no search of their own');
+    assert.equal(win.__bilet.store.log.length, 6, 'the 17:25, 18:30 and 21:00 need no search of their own');
     H.setRange(win);                                       // all day again: only the 17:25's missing piece
     assert.deepEqual(H.nextSearch(win), ['POL', 'ESK']);
     await H.runAllSearches(win, server);
@@ -129,7 +129,7 @@ describe('rota hesabı', () => {
     assert.equal(H.phase(win), 'run', 'back to where it was');
     H.setRange(win, '21:00', '23:00');
     assert.equal(H.phase(win), 'run');
-    assert.equal(win.__tcddSplit.store.journey.range.from, '21:00');
+    assert.equal(win.__bilet.store.journey.range.from, '21:00');
   });
 
   it('tek bilet yeterliyse aynı treni ikiye bölmez', async () => {

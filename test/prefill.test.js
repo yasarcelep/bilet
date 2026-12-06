@@ -87,7 +87,7 @@ describe('form doldurma', () => {
     await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => /Arama formu bulunamadı/.test(H.text(win, '.next')), 'no-form message', 6000);
     assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'still the same search');
-    assert.equal(Object.keys(win.__tcddSplit.store.missed).length, 0);
+    assert.equal(Object.keys(win.__bilet.store.missed).length, 0);
   });
 
   it('listede olmayan istasyonu beklemeden atlar, sonda söyler; "Tekrar dene" yeniden dener', async () => {
@@ -112,7 +112,7 @@ describe('form doldurma', () => {
     assert.equal(H.phase(win), 'run');
     assert.deepEqual(H.nextSearch(win), ['ANK', 'POL']);
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'retried', 6000);
-    assert.equal(Object.keys(win.__tcddSplit.store.missed).length, 0);
+    assert.equal(Object.keys(win.__bilet.store.missed).length, 0);
   });
 
   it('bulunamayan istasyonun diğer aramalarını hiç denemeden atlar', async () => {

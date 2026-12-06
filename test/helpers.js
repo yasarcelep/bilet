@@ -212,7 +212,7 @@ async function openPage(server, opts = {}) {
   if (opts.form) wireForm(win, opts.missing);
   if (opts.beforeScript) opts.beforeScript(win);
   win.eval(SCRIPT);
-  await waitFor(() => win.document.getElementById('tcdd-split-panel'), 'panel to appear');
+  await waitFor(() => win.document.getElementById('bilet-panel'), 'panel to appear');
   return win;
 }
 
@@ -240,7 +240,7 @@ function search(win, server, from, to, date = DAY_API) {
 /* ------------------------------------------------------------------ *
  *  Reading and driving the panel                                       *
  * ------------------------------------------------------------------ */
-const root = (win) => win.document.getElementById('tcdd-split-panel').shadowRoot;
+const root = (win) => win.document.getElementById('bilet-panel').shadowRoot;
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 // Visible text with a space between separate pieces, like a reader sees it
 // ("₺620 18:05 → 22:35", not "₺62018:05 → 22:35").

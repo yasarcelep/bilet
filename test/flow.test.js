@@ -32,7 +32,7 @@ describe('arama akışı ve takip', () => {
     for (const t of ['210462', '209996', '210116', '210294']) server.scenario.skips[t] = ['ERY'];
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
-    assert.deepEqual([...win.__tcddSplit.store.journey.trainStops[210462].map((s) => s.id)], [98, 244, 93, 1325]);
+    assert.deepEqual([...win.__bilet.store.journey.trainStops[210462].map((s) => s.id)], [98, 244, 93, 1325]);
     const asked = await H.runAllSearches(win, server);
     assert.ok(!asked.some((p) => p.includes('ERY')), `asked ${asked.join(', ')}`);
     assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'POL>IST', 'ESK>IST', 'POL>ESK']);
@@ -181,20 +181,33 @@ describe('arama akışı ve takip', () => {
     assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 7/);
   });
 
+  it('0.13.1 ve öncesinin eski anahtardaki verisi yeni anahtara taşınır', async () => {
+    const first = await H.openPage(server);
+    await H.search(first, server, 'ANK', 'IST');
+    const st = H.snapshotStorage(first);
+    const old = { 'tcddSplit.v6': st['bilet.v6'], 'tcddSplit.v6.ui': JSON.stringify({ collapsed: true }) };
+    const win = await H.openPage(server, { storage: old });
+    assert.ok(win.__bilet.store.journey, 'the journey came along');
+    assert.ok(H.root(win).querySelector('.pill'), 'and the collapsed panel');
+    const now = H.snapshotStorage(win);
+    assert.equal(now['tcddSplit.v6'], undefined, 'old key removed');
+    assert.equal(now['tcddSplit.v6.ui'], undefined);
+  });
+
   it('aramalar sürdükçe yolculuk 6 saat dolunca silinmez', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
     // the journey was started 5.5 hours ago; the user is still searching
     const st = H.snapshotStorage(win);
-    const data = JSON.parse(st['tcddSplit.v6']);
+    const data = JSON.parse(st['bilet.v6']);
     data.journey.ts = Date.now() - 5.5 * 3600e3;
-    st['tcddSplit.v6'] = JSON.stringify(data);
+    st['bilet.v6'] = JSON.stringify(data);
     const later = await H.openPage(server, { storage: st });
     await H.search(later, server, 'ANK', 'ESK');
     // an hour after that search
     const shifted = (w) => { const now = w.Date.now; w.Date.now = () => now() + 3600e3; };
     const again = await H.openPage(server, { storage: H.snapshotStorage(later), beforeScript: shifted });
-    assert.ok(again.__tcddSplit.store.journey, 'the journey is still stored');
+    assert.ok(again.__bilet.store.journey, 'the journey is still stored');
     await H.search(again, server, 'ANK', 'IST');
     assert.match(H.text(again, '.next'), /Sıradaki arama · 3 \/ 6/, 'and carries on');
   });
