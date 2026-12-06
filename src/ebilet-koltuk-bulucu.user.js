@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.16.0
+// @version      0.16.1
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -620,6 +620,26 @@
     for (const [a, b] of (j.again || []).concat([[o, d]])) if (a !== b && !asked(a, b)) return go(a, b, 1);
     if (trains.some((t) => ownRoute(stops.get(t), o, d, free(t)))) return { next: null, left: 0 };
     const order = found.stations;
+    // Minutes from `from` to stop m, the median over the trains still in play.
+    const ms = (v) => (typeof v === 'number' ? v : Date.parse(v));
+    const when = (t, m) => { const s = (j.trainStops[t] || []).find((x) => x.id === m); return s ? ms(s.at) : NaN; };
+    const off = (m, from, ts) => {
+      const v = ts.map((t) => when(t, m) - when(t, from)).filter(Number.isFinite).sort((x, y) => x - y);
+      return v.length ? v[v.length >> 1] : NaN;
+    };
+    // The stop between C[lo] and C[hi] (or the ends) nearest the middle of the ride
+    // between them in time, not in the count of stops: Eskişehir on Ankara → İstanbul.
+    const middle = (C, lo, hi, from, ts) => {
+      const lt = lo < 0 ? 0 : off(C[lo], from, ts), ht = off(hi < C.length ? C[hi] : d, from, ts);
+      let best = (lo + hi + 1) >> 1;
+      if (!Number.isFinite(lt) || !Number.isFinite(ht)) return best;
+      let gap = Infinity;
+      for (let i = lo + 1; i < hi; i++) {
+        const g = Math.abs(off(C[i], from, ts) - (lt + ht) / 2);
+        if (g <= gap) { gap = g; best = i; }                   // a tie: the farther
+      }
+      return best;
+    };
     const probes = (n) => (n > 0 ? Math.ceil(Math.log2(n + 1)) : 0);
     for (const onlyMain of [true, false]) {
       let from = o, ts = trains;
@@ -634,7 +654,7 @@
         for (let i = C.length - 1; i > lo; i--) if (asked(from, C[i])) hi = i;
         const rest = probes(hi - lo - 1);
         if (lo >= 0 && !asked(C[lo], d) && sells(C[lo], d)) return go(C[lo], d, 1 + rest);
-        if (hi - lo > 1) return go(from, C[(lo + hi + 1) >> 1], rest + 1);   // of two, the farther
+        if (hi - lo > 1) return go(from, C[middle(C, lo, hi, from, ts)], rest + 1);
         if (lo < 0) break;
         ts = reach(C[lo]); from = C[lo];
       }
@@ -1529,5 +1549,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.16.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.16.1 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

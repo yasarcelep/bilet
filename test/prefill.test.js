@@ -18,9 +18,9 @@ describe('form doldurma', () => {
   it('sıradaki aramayı forma yazar, Ara butonuna odaklanır ama basmaz; ne yapılacağını söyler', async () => {
     const win = await H.openPage(server, { form: true });
     await H.search(win, server, 'ANK', 'IST');
-    await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'form to hold Ankara Gar → Polatlı YHT', 6000);
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'form to hold Ankara Gar → Eskişehir', 6000);
     await H.waitFor(() => /Şimdi Enter tuşuna bas/.test(H.text(win, '.next .do')), 'ready message');
-    assert.match(H.text(win, '.next'), /Ankara Gar → Polatlı YHT/);
+    assert.match(H.text(win, '.next'), /Ankara Gar → Eskişehir/);
     assert.match(H.text(win, '.next .do'), /Tarih 6 Aralık olmalı/);
     const btn = win.document.getElementById('searchSeferButton');
     assert.equal(win.document.activeElement, btn, 'search button focused, ready for Enter');
@@ -52,7 +52,7 @@ describe('form doldurma', () => {
     server.scenario.seats['210462|POL>ESK'] = [1, 120];
     const win = await H.openPage(server, { form: true });
     await H.search(win, server, 'ANK', 'IST');
-    const steps = [['ANKARA GAR', 'POLATLI YHT'], ['POLATLI YHT', 'İSTANBUL(SÖĞÜTLÜÇEŞME)'], ['ANKARA GAR', 'ESKİŞEHİR'], ['POLATLI YHT', 'ESKİŞEHİR'], ['ESKİŞEHİR', 'İSTANBUL(SÖĞÜTLÜÇEŞME)']];
+    const steps = [['ANKARA GAR', 'ESKİŞEHİR'], ['ANKARA GAR', 'POLATLI YHT'], ['POLATLI YHT', 'İSTANBUL(SÖĞÜTLÜÇEŞME)'], ['POLATLI YHT', 'ESKİŞEHİR'], ['ESKİŞEHİR', 'İSTANBUL(SÖĞÜTLÜÇEŞME)']];
     const keys = { 'ANKARA GAR': 'ANK', 'POLATLI YHT': 'POL', 'ESKİŞEHİR': 'ESK', 'İSTANBUL(SÖĞÜTLÜÇEŞME)': 'IST' };
     for (const [a, b] of steps) {
       await H.waitFor(() => filled(win, a, b), `fill ${a} → ${b}`, 6000);
@@ -65,9 +65,9 @@ describe('form doldurma', () => {
   it('site formu sıfırlarsa yeniden doldurur', async () => {
     const win = await H.openPage(server, { form: true });
     await H.search(win, server, 'ANK', 'IST');
-    await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'first fill', 6000);
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'first fill', 6000);
     win.document.getElementById('toTrainInput').value = 'İSTANBUL(SÖĞÜTLÜÇEŞME) , BİLECİK'; // the site puts the old search back
-    await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'refill', 6000);
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'refill', 6000);
   });
 
   it('otomatik doldurma kapalıysa yalnızca "Formu doldur" ile yazar', async () => {
@@ -80,28 +80,30 @@ describe('form doldurma', () => {
     await H.sleep(2500);
     assert.equal(field(win, 'toTrainInput'), '', 'not filled on its own');
     H.clickText(win, '.next .btn', 'Formu doldur');
-    await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'manual fill', 6000);
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'manual fill', 6000);
   });
 
   it('form yoksa bunu söyler, aramayı atlamaz', async () => {
     const win = await H.openPage(server);   // no form on this page
     await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => /Arama formu bulunamadı/.test(H.text(win, '.next')), 'no-form message', 6000);
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL'], 'still the same search');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'still the same search');
     assert.equal(Object.keys(win.__bilet.store.missed).length, 0);
   });
 
   it('listede olmayan istasyonu beklemeden atlar, sonda söyler; "Tekrar dene" yeniden dener', async () => {
     const win = await H.openPage(server, { form: true, missing: ['POL'] });
     await H.search(win, server, 'ANK', 'IST');
-    // Ankara Gar → Polatlı cannot be written: it moves on by itself, to a nearer stop
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'first fill', 6000);
+    await H.search(win, server, 'ANK', 'ESK');
+    // Ankara Gar → Polatlı cannot be written: it moves on by itself
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ERYAMAN YHT'), 'skips to the next search', 9000);
     assert.equal(H.phase(win), 'run');
     assert.doesNotMatch(H.text(win, '.next'), /bulunamadı/, 'no word about it while searching');
     assert.ok(!server.scenario.requests.includes('ANK>POL'));
     await H.runAllSearches(win, server);
     assert.equal(H.phase(win), 'done');
-    assert.match(H.text(win, '.next'), /Aramalar bitti · 2 \/ 3 yapıldı/);
+    assert.match(H.text(win, '.next'), /Aramalar bitti · 3 \/ 4 yapıldı/);
     assert.match(H.text(win, '.next .warnbox'), /ebilet'te bulunamadı: Polatlı YHT Bu istasyon ebilet'in istasyon listesinde çıkmadı, 1 arama atlandı/);
     H.openTab(win, 'Geçmiş');
     assert.match(H.text(win, '[role=tabpanel]'), /atlandı · Polatlı YHT ebilet'te bulunamadı/);
@@ -118,12 +120,13 @@ describe('form doldurma', () => {
     delete server.scenario.seats['210116|ANK>POL'];      // no train goes on from Polatlı: Eskişehir is tried twice
     const win = await H.openPage(server, { form: true, missing: ['ESK'] });
     await H.search(win, server, 'ANK', 'IST');
-    await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'Ankara Gar → Polatlı', 6000);
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'skips Ankara Gar → Eskişehir', 9000);
     await H.search(win, server, 'ANK', 'POL');
     await H.waitFor(() => filled(win, 'POLATLI YHT', 'İSTANBUL(SÖĞÜTLÜÇEŞME)'), 'Polatlı → İstanbul', 6000);
+    const t0 = Date.now();
     await H.search(win, server, 'POL', 'IST');
-    // Ankara Gar → Eskişehir: waits for the list once; Polatlı → Eskişehir is then skipped at once
-    await H.waitFor(() => H.phase(win) === 'done', 'both Eskişehir searches skipped', 12000);
+    await H.waitFor(() => H.phase(win) === 'done', 'Polatlı → Eskişehir skipped', 6000);
+    assert.ok(Date.now() - t0 < 3500, 'known missing: no waiting for the list');
     assert.ok(!server.scenario.requests.some((p) => p.includes('ESK')));
     assert.match(H.text(win, '.next .warnbox'), /ebilet'te bulunamadı: Eskişehir .*2 arama atlandı/);
   });

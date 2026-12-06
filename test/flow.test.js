@@ -12,14 +12,24 @@ describe('arama akışı ve takip', () => {
   after(() => server.close());
   beforeEach(() => server.reset());
 
-  it('önce ortadaki durağa bakar, yer çıkarsa oradan sona; bir tren baştan sona gidince durur', async () => {
+  it('önce yolun süre olarak ortasındaki durağa bakar (Polatlı değil Eskişehir), yer çıkarsa oradan sona', async () => {
+    server.scenario.seats['210294|ANK>ESK'] = [2, 260];
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'IST');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'Eskişehir: 86 of 270 minutes, Polatlı only 36');
+    // Ankara → Eskişehir has a seat on the 18:30, Eskişehir → İstanbul too: done
+    assert.deepEqual(await H.runAllSearches(win, server), ['ANK>ESK', 'ESK>IST']);
+    assert.match(H.text(win, '.next'), /Tüm aramalar tamam · 3/);
+  });
+
+  it('ortadaki durağa yer yoksa daha yakına bakar; bir tren baştan sona gidince durur', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
     assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 4/);
     const asked = await H.runAllSearches(win, server);
-    // Ankara → Polatlı has seats, Polatlı → İstanbul too on the 18:05: done
-    assert.deepEqual(asked, ['ANK>POL', 'POL>IST']);
-    assert.match(H.text(win, '.next'), /Tüm aramalar tamam · 3/);
+    // no seat to Eskişehir; Ankara → Polatlı has, Polatlı → İstanbul too on the 18:05: done
+    assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'POL>IST']);
+    assert.match(H.text(win, '.next'), /Tüm aramalar tamam · 4/);
   });
 
   it('ortadaki durağa yer yoksa daha yakın durağa bakar; yer olmayan durağın devamını sormaz', async () => {
@@ -30,7 +40,7 @@ describe('arama akışı ve takip', () => {
     sc.seats['210116|ERY>IST'] = [2, 500];
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
-    assert.deepEqual(await H.runAllSearches(win, server), ['ANK>POL', 'ANK>ERY', 'ERY>IST']);
+    assert.deepEqual(await H.runAllSearches(win, server), ['ANK>ESK', 'ANK>POL', 'ANK>ERY', 'ERY>IST']);
   });
 
   it('aktarmalı rota bulununca durmaz, aynı trende giden rotayı arar', async () => {
@@ -40,7 +50,7 @@ describe('arama akışı ve takip', () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
     const asked = await H.runAllSearches(win, server);
-    assert.deepEqual(asked, ['ANK>POL', 'POL>IST', 'ANK>ESK', 'POL>ESK', 'ESK>IST']);
+    assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'POL>IST', 'POL>ESK', 'ESK>IST']);
     assert.ok(H.routes(win).some((r) => r.times.startsWith('17:25') && /aynı tren/.test(r.meta)), H.routes(win).map((r) => r.times + ' ' + r.meta).join('; '));
   });
 
@@ -110,19 +120,19 @@ describe('arama akışı ve takip', () => {
   });
 
   it('ebilet bir aramaya hata verirse (HTTP 400) beklemeden atlar, sonda yazar; Tekrar dene yeniden sorar', async () => {
-    server.scenario.refuse.add('ANK>POL');
+    server.scenario.refuse.add('ANK>ESK');
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
     const asked = await H.runAllSearches(win, server);
-    assert.deepEqual(asked, ['ANK>POL', 'ANK>ERY'], 'moves on by itself');
+    assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'POL>IST'], 'moves on by itself');
     assert.equal(H.phase(win), 'done');
-    assert.match(H.text(win, '.next'), /Aramalar bitti · 2 \/ 3 yapıldı/);
-    assert.match(H.text(win, '.next .warnbox'), /ebilet hata verdi: Ankara Gar → Polatlı YHT.*HTTP 400.*arama atlandı/);
+    assert.match(H.text(win, '.next'), /Aramalar bitti · 3 \/ 4 yapıldı/);
+    assert.match(H.text(win, '.next .warnbox'), /ebilet hata verdi: Ankara Gar → Eskişehir.*HTTP 400.*arama atlandı/);
     H.openTab(win, 'Geçmiş');
-    assert.match(H.text(win), /Ankara Gar → Polatlı YHT atlandı · hata \(HTTP 400 · Geçersiz istek\)/);
+    assert.match(H.text(win), /Ankara Gar → Eskişehir atlandı · hata \(HTTP 400 · Geçersiz istek\)/);
     server.scenario.refuse.clear();
     H.clickText(win, '.next .btn', 'Tekrar dene');
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL']);
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK']);
     await H.runAllSearches(win, server);
     assert.equal(H.routes(win).length, 3);
     assert.match(H.text(win, '.next'), /Tüm aramalar tamam/);
@@ -139,10 +149,10 @@ describe('arama akışı ve takip', () => {
   it('"Atla" sıradaki aramayı istek atmadan geçer', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL']);
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK']);
     const before = server.scenario.requests.length;
     H.clickText(win, '.next .btn', 'Atla');
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'ERY'], 'skipped counts as no seat: a nearer stop');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL'], 'skipped counts as no seat: a nearer stop');
     assert.equal(server.scenario.requests.length, before);
   });
 
@@ -201,14 +211,14 @@ describe('arama akışı ve takip', () => {
   it('ara parça başka güne aranırsa tarihi düzeltmesini söyler, sayılmaz', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
-    await H.search(win, server, 'ANK', 'POL', H.NEXT_DAY_API);   // the form still had the wrong date
+    await H.search(win, server, 'ANK', 'ESK', H.NEXT_DAY_API);   // the form still had the wrong date
     assert.match(H.text(win, '.next'), /Bu arama 7 Aralık için yapıldı, yolculuğun 6 Aralık/);
     assert.match(H.text(win, 'header'), /6 Aralık/, 'still the same journey');
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL'], 'asked for again');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'asked for again');
     H.openTab(win, 'Seferler');
     assert.match(H.text(win), /Farklı gün.*7 Aralık için, yolculuğun 6 Aralık/);
     H.openTab(win, 'Geçmiş');
-    assert.match(H.text(win), /Ankara Gar → Polatlı YHT · 7 Aralık/);
+    assert.match(H.text(win), /Ankara Gar → Eskişehir · 7 Aralık/);
   });
 
   it('yolculuk aramasında hiç sefer yoksa bunu söyler', async () => {

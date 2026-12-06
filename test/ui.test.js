@@ -30,7 +30,7 @@ describe('panel arayüzü', () => {
     await H.search(win, server, 'ANK', 'IST');
     assert.equal(H.phase(win), 'run');
     assert.match(H.text(win, 'header'), /Ankara Gar → İstanbul\(Söğütlüçeşme\) · 6 Aralık/);
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL'], 'the middle stop first');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'the middle stop (in time) first');
     const j = win.__bilet.store.journey;
     assert.equal(j.range, null, 'all day');
     assert.deepEqual([...j.trains].sort(), [209996, 210116, 210294, 210462, 210566]);
@@ -61,11 +61,11 @@ describe('panel arayüzü', () => {
     assert.equal(H.phase(win), 'paused');
     assert.deepEqual(H.all(win, '.tab').map(H.textOf), ['Rotalar', 'Seferler', 'Geçmiş']);
     assert.match(H.text(win, '.next'), /Duraklatıldı · 1 \/ 4 arama yapıldı/);
-    assert.match(H.text(win, '.next'), /Sıradaki arama: Ankara Gar → Polatlı YHT/);
+    assert.match(H.text(win, '.next'), /Sıradaki arama: Ankara Gar → Eskişehir/);
     assert.equal(H.nextSearch(win), null, 'the next search is not asked for while paused');
     H.resume(win);
     assert.equal(H.phase(win), 'run');
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL']);
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK']);
   });
 
   it('başka bir yolculuk aranınca ona geçer; eskisine dönünce yapılan aramalar boşa gitmez', async () => {

@@ -46,9 +46,9 @@ describe('erişilebilirlik', () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => live(win), 'announcement');
-    assert.equal(live(win), 'Ankara Gar → İstanbul(Söğütlüçeşme): 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar → Polatlı YHT.');
+    assert.equal(live(win), 'Ankara Gar → İstanbul(Söğütlüçeşme): 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar → Eskişehir.');
     await H.search(win, server, 'ANK', 'ESK');
-    await H.waitFor(() => /^Ankara Gar → Eskişehir/.test(live(win)), 'second announcement');
+    await H.waitFor(() => /Eskişehir/.test(live(win)), 'second announcement');
     assert.equal(live(win), 'Ankara Gar → Eskişehir: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar → Polatlı YHT.');
   });
 
@@ -164,7 +164,7 @@ describe('erişilebilirlik', () => {
     assert.equal(win.__spoken.at(-1).text, 'Sesli bildirim açık.');
     assert.equal(win.__spoken.at(-1).voice, LOCAL_TR, 'never the network voice');
     await H.search(win, server, 'ANK', 'IST');
-    assert.equal(win.__spoken.at(-1).text, 'Ankara Gar, İstanbul(Söğütlüçeşme): 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar, Polatlı YHT.');
+    assert.equal(win.__spoken.at(-1).text, 'Ankara Gar, İstanbul(Söğütlüçeşme): 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar, Eskişehir.');
     // the setting survives a reload
     const again = await H.openPage(server, { storage: H.snapshotStorage(win), beforeScript: fakeSpeech([LOCAL_TR]) });
     await H.search(again, server, 'ANK', 'POL');

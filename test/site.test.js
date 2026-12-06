@@ -97,7 +97,7 @@ describe('tanıtım sayfası', () => {
     assert.match(doc.querySelector('.cap').textContent, /uydurma verilerle\. Fiyatlar gerçek değil/);
     const label = doc.querySelector('.panel').getAttribute('aria-label');
     assert.match(label, /^Panel örneği, uydurma verilerle/);
-    assert.match(label, /Aramalar bitti: 5 \/ 5 arama yapıldı/);
+    assert.match(label, /Aramalar bitti: 3 \/ 3 arama yapıldı/);
     assert.match(label, /en ucuz rota ₺440: 18:05 kalkış.*22:35 varış, 2 bilet, aynı tren/i);
   });
 
