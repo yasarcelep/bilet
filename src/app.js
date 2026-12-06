@@ -68,6 +68,11 @@ function showResults(journeys) {
       item.append(segment);
     }
 
+    const duration = document.createElement("p");
+    const hours = Math.floor(journey.durationMinutes / 60);
+    const minutes = Math.round(journey.durationMinutes % 60);
+    duration.textContent = `Toplam yolculuk: ${hours} sa ${minutes} dk`;
+
     const transfer = document.createElement("p");
     transfer.textContent = `Aktarma bekleme süresi: ${Math.round(journey.transferMinutes)} dk`;
 
@@ -76,7 +81,7 @@ function showResults(journeys) {
     price.textContent = `${journey.price.toLocaleString("tr-TR")} ₺ toplam`;
 
     item.prepend(route);
-    item.append(transfer, price);
+    item.append(duration, transfer, price);
     results.append(item);
   }
 }
