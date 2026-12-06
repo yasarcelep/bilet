@@ -46,6 +46,22 @@ describe('arama akışı ve takip', () => {
     assert.ok(H.routes(win).some((r) => r.times.startsWith('17:25')));
   });
 
+  it('"Başka saatlere de bak" yeri bulunan treni bir kenara koyup diğer kalkışlara bakar', async () => {
+    server.scenario.seats['210462|POL>ESK'] = [1, 120];   // the 17:25 can go the whole way with 3 tickets
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'IST');
+    assert.deepEqual(await H.runAllSearches(win, server), ['ANK>ESK', 'ANK>POL', 'POL>IST'], 'the 18:05 goes: stop');
+    H.clickText(win, '.next .btn', 'Başka saatlere de bak');
+    assert.equal(H.phase(win), 'run');
+    assert.deepEqual(await H.runAllSearches(win, server), ['POL>ESK', 'ESK>IST'], 'searched pieces are not asked again');
+    assert.ok(H.routes(win).some((r) => r.times.startsWith('17:25') && /aynı tren/.test(r.meta)));
+    assert.ok(H.routes(win).some((r) => r.times.startsWith('18:05')), 'the first one is still listed');
+    assert.match(H.text(win, '.next'), /Başka saatlere de bak/, 'still other departures to look at');
+    H.clickText(win, '.next .btn', 'Başka saatlere de bak');
+    await H.runAllSearches(win, server);
+    assert.doesNotMatch(H.text(win, '.next'), /Başka saatlere de bak/, 'no train left that goes the whole way');
+  });
+
   it('ortadaki durağa yer yoksa daha yakın durağa bakar; yer olmayan durağın devamını sormaz', async () => {
     const sc = server.scenario;
     for (const k of Object.keys(sc.seats)) if (k.includes('|ANK>POL')) delete sc.seats[k];

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.17.0
+// @version      0.18.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -614,16 +614,33 @@
   // if that finds nothing, over every stop. Pairs ebilet does not sell are left
   // out; one search answers for every train.
   // left is a rough count of the searches still to come.
-  function nextSearch(found) {
-    const j = J(), o = j.o, d = j.d;
+  // What the planner works on: trains in the range, less those set aside by
+  // "Başka saatlere de bak" (j.more), and which of them already go the whole way.
+  function planBase() {
+    const j = J();
     const asked = (a, b) => !!store.searched[searchedKey(a, b, j.day)];
     // seats count once the pair is searched (again): after a re-check old ones do not
     const free = (t) => (a, b) => { const p = asked(a, b) && seatsOf(store.pairs[pairKey(t, a, b)]); return !!(p && p.usable >= need()); };
     const stops = new Map(useTrains().map((t) => [t, (j.trainStops[t] || []).map((s) => s.id)]));
-    const trains = useTrains().filter((t) => inRange(j.deps[t], j.range) && stops.get(t).length > 1);
+    const trains = useTrains().filter((t) => inRange(j.deps[t], j.range) && stops.get(t).length > 1 && !(j.more || []).includes(t));
+    const going = trains.filter((t) => ownRoute(stops.get(t), j.o, j.d, free(t)));
+    return { j, asked, free, stops, trains, going };
+  }
+
+  // "Başka saatlere de bak": set aside the trains that go the whole way, search on for the others.
+  function lookFurther() {
+    const { j, going, trains } = planBase();
+    if (!going.length || going.length === trains.length) return;
+    j.more = (j.more || []).concat(going);
+    recheck([]);
+  }
+  const canLookFurther = () => { if (!J()) return false; const p = planBase(); return p.going.length > 0 && p.going.length < p.trains.length; };
+
+  function nextSearch(found) {
+    const { j, asked, free, stops, trains, going } = planBase(), o = j.o, d = j.d;
     const go = (a, b, left) => ({ next: { a, b }, left: Math.max(1, left) });
     for (const [a, b] of (j.again || []).concat([[o, d]])) if (a !== b && !asked(a, b)) return go(a, b, 1);
-    if (trains.some((t) => ownRoute(stops.get(t), o, d, free(t)))) return { next: null, left: 0 };
+    if (going.length) return { next: null, left: 0 };
     const order = found.stations;
     // Minutes from `from` to stop m, the median over the trains still in play.
     const ms = (v) => (typeof v === 'number' ? v : Date.parse(v));
@@ -1343,6 +1360,8 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
       }
       const a = h('div', 'acts');
       if (skipped) a.appendChild(button('Tekrar dene', 'btn primary', () => recheck(miss.concat(fail).map((x) => [x.a, x.b])), { 'data-k': 'retry', title: 'Atlanan aramaları yeniden dene' }));
+      if (canLookFurther()) a.appendChild(button('Başka saatlere de bak', skipped ? 'btn' : 'btn primary', lookFurther,
+        { 'data-k': 'more', title: 'Baştan sona yer bulunan trenleri bir kenara koyup diğer kalkışlara da bak' }));
       a.appendChild(button('Hepsini yeniden kontrol et', 'btn', recheckAll, { 'data-k': 'fill' }));
       c.appendChild(a);
     }
@@ -1370,6 +1389,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     const st = journeyStations();
     const pairs = [];
     for (let i = 0; i < st.length - 1; i++) for (let k = i + 1; k < st.length; k++) pairs.push([st[i], st[k]]);
+    J().more = [];                      // every departure again
     recheck(pairs, [[J().o, J().d]]);   // the whole trip first; the pieces are planned from its answer
   }
 
@@ -1554,5 +1574,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.17.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.18.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();
