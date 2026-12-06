@@ -110,4 +110,14 @@ describe('panel arayüzü', () => {
     for (const s of ['En erken varış', 'En az bilet', 'En ucuz']) H.clickText(win, '.seg button', s);
     assert.deepEqual(win.__errors, []);
   });
+
+  it('fiyatı bilinmeyen rotalarda küçük panel uydurma fiyat göstermez', async () => {
+    server.scenario.seats = { '210294|ANK>BOZ': [3, null] };  // seats, but the site sent no price
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'BOZ');
+    H.tick(win, '18:30');
+    await H.runAllSearches(win, server);
+    H.clickText(win, 'header .icon', '–');
+    assert.equal(H.text(win, '.pill'), 'Koltuk Bulucu 1 rota');
+  });
 });
