@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.19.0
+// @version      0.20.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -236,9 +236,9 @@
       if (n > b.n) b.n = n;
       if (price != null && n > 0 && (b.price == null || price < b.price)) b.price = price;
     }
-    const per = {};
+    const per = {}, cl = [];
     let usable = 0, disabled = 0, price = null, cls = null;
-    const all = { usable: 0, price: null, cls: null };  // with wheelchair seats, for the setting
+    const all = { usable: 0, price: null, cls: null, cl: [] };  // with wheelchair seats, for the setting
     for (const [name, b] of Object.entries(best)) {
       const ignored = isIgnored(b.cc);
       if (ignored) disabled += b.n;
@@ -246,11 +246,31 @@
       all.usable += b.n;
       if (b.n > 0) {
         if (!ignored) per[name] = b.n;
+        if (!ignored) cl.push({ name, n: b.n, price: b.price });
+        all.cl.push({ name, n: b.n, price: b.price });
         if (b.price != null && !ignored && (price == null || b.price < price)) { price = b.price; cls = name; }
         if (b.price != null && (all.price == null || b.price < all.price)) { all.price = b.price; all.cls = name; }
       }
     }
-    return { usable, disabled, per, price, cls, all };
+    return { usable, disabled, per, price, cls, cl, all };
+  }
+
+  // What n people pay on a pair: ebilet's prices are per person, and the seats
+  // may be spread over classes (1 economy + 1 business), so fill the cheapest
+  // class first. Pairs stored before 0.20 know only their cheapest class.
+  function fareFor(p, n) {
+    const cl = (p.cl || [{ name: p.cls, n: p.usable, price: p.price }])
+      .filter((c) => c.n > 0).sort((x, y) => (x.price ?? 1e12) - (y.price ?? 1e12));
+    const parts = [];
+    let left = n, total = 0;
+    for (const c of cl) {
+      if (!left) break;
+      const k = Math.min(left, c.n);
+      parts.push({ name: c.name, k, price: c.price });
+      total = total == null || c.price == null ? null : total + k * c.price;
+      left -= k;
+    }
+    return { price: left ? null : total, parts };
   }
 
   // A stored pair as the settings see it: with wheelchair seats counted if the
@@ -514,7 +534,8 @@
       const train = +m[1], a = +m[2], b = +m[3];
       if (!idx.has(a) || !idx.has(b) || idx.get(a) >= idx.get(b)) continue;
       if (isSlow(train) || (slowOn.get(`${a}>${b}`) || new Set()).has(train)) continue;
-      const e = { train, a, b, dep: p.dep, arr: p.arr, price: p.price, cls: p.cls, seats: p.usable, ts: p.ts };
+      const fare = fareFor(p, need());
+      const e = { train, a, b, dep: p.dep, arr: p.arr, price: fare.price, parts: fare.parts, cls: p.cls, seats: p.usable, ts: p.ts };
       if (!from.has(a)) from.set(a, []);
       from.get(a).push(e);
     }
@@ -1433,11 +1454,17 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     return v;
   }
 
+  // "Ekonomi ₺990"; for two people "2 × Ekonomi ₺990" or "1 × Ekonomi ₺990 + 1 × Business ₺1.485".
+  function legFare(l) {
+    const parts = l.parts && l.parts.length ? l.parts : [{ name: l.cls, k: 1, price: l.price }];
+    return parts.map((x) => `${need() > 1 ? `${x.k} × ` : ''}${esc(title(x.name || ''))} ${fmtPrice(x.price)}`).join(' + ');
+  }
+
   function routeCard(r, best) {
     const c = h('article', 'rc' + (best ? ' best' : ''));
     const kind = r.tickets === 1 ? 'tek bilet' : `${r.tickets} bilet · ${r.changes ? `${r.changes} aktarma` : 'aynı tren'}`;
     c.innerHTML = `<h4 class="rh"><span class="price">${fmtPrice(r.price)}</span><span class="times">${fmtTime(r.dep)} → ${fmtTime(r.arr)}</span></h4>` +
-      `<div class="meta">${fmtDur(r.arr - r.dep)} · ${kind} · ${r.seats} koltuk</div>`;
+      `<div class="meta">${fmtDur(r.arr - r.dep)} · ${kind} · ${r.seats} boş koltuk${need() > 1 ? ` · fiyat ${need()} kişinin toplamı` : ''}</div>`;
     const tl = h('div', 'tl');
     r.legs.forEach((l, i) => {
       if (i) {
@@ -1447,7 +1474,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
           ? h('div', 'xfer same', `${where} · aynı trende koltuk değiştir`)
           : h('div', 'xfer', `${where} · ${fmtDur(l.dep - prev.arr)} bekle, sonraki trene bin`));
       }
-      tl.appendChild(h('div', 'stop', `<span><b>${fmtTime(l.dep)}</b> ${esc(title(nameOf(l.a)))}</span><span class="c">${esc(title(l.cls || ''))} ${fmtPrice(l.price)}</span>`));
+      tl.appendChild(h('div', 'stop', `<span><b>${fmtTime(l.dep)}</b> ${esc(title(nameOf(l.a)))}</span><span class="c">${legFare(l)}</span>`));
     });
     const last = r.legs[r.legs.length - 1];
     tl.appendChild(h('div', 'stop', `<span><b>${fmtTime(last.arr)}</b> ${esc(title(nameOf(last.b)))}</span>`));
@@ -1592,5 +1619,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.19.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.20.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

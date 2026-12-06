@@ -48,7 +48,7 @@ describe('rota hesabı', () => {
     const [best] = H.routes(win);
     assert.equal(best.price, '₺620');
     assert.equal(best.times, '18:05 → 22:35');
-    assert.match(best.meta, /2 bilet · aynı tren · 3 koltuk/);
+    assert.match(best.meta, /2 bilet · aynı tren · 3 boş koltuk/);
     assert.deepEqual(best.transfers, ['Polatlı YHT · aynı trende koltuk değiştir']);
     assert.match(best.text, /18:05 Ankara Gar Ekonomi ₺240/);
     assert.match(best.text, /18:41 Polatlı YHT Ekonomi ₺380/);
@@ -59,7 +59,7 @@ describe('rota hesabı', () => {
     const r = H.routes(win).find((x) => x.times === '17:25 → 22:35');
     assert.ok(r, 'a 17:25 route exists');
     assert.equal(r.price, '₺620');
-    assert.match(r.meta, /2 bilet · 1 aktarma · 4 koltuk/);
+    assert.match(r.meta, /2 bilet · 1 aktarma · 4 boş koltuk/);
     assert.deepEqual(r.transfers, ['Polatlı YHT · 40 dk bekle, sonraki trene bin']);
   });
 

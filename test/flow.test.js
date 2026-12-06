@@ -46,6 +46,25 @@ describe('arama akışı ve takip', () => {
     assert.ok(H.routes(win).some((r) => r.times.startsWith('17:25')));
   });
 
+  it('2 kişide fiyat iki kişinin toplamı; koltuklar iki sınıfa dağılıyorsa ucuzdan başlar', async () => {
+    server.scenario.seats['210294|ANK>IST'] = [1, 990];      // one economy seat
+    server.scenario.business['210294|ANK>IST'] = [1, 1485];  // and one business seat
+    server.scenario.seats['210566|ANK>IST'] = [3, 990];
+    server.scenario.people = 2;
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'IST');
+    await H.runAllSearches(win, server);
+    H.openTab(win, 'Rotalar');
+    const rs = H.routes(win);
+    const mixed = rs.find((r) => r.times.startsWith('18:30') && /tek bilet/.test(r.meta));
+    const two = rs.find((r) => r.times.startsWith('21:00') && /tek bilet/.test(r.meta));
+    assert.equal(two.price, '₺1.980');
+    assert.match(two.meta, /fiyat 2 kişinin toplamı/);
+    assert.equal(mixed.price, '₺2.475');
+    assert.match(H.textOf(H.all(win, '.rc').find((c) => /18:30/.test(H.textOf(c)) && /2\.475/.test(H.textOf(c)))), /1 × Ekonomi ₺990 \+ 1 × Business ₺1\.485/);
+    assert.equal(rs[0].price, '₺1.980', 'the cheaper one first');
+  });
+
   it('"Başka saatlere de bak" yeri bulunan treni bir kenara koyup diğer kalkışlara bakar', async () => {
     server.scenario.seats['210462|POL>ESK'] = [1, 120];   // the 17:25 can go the whole way with 3 tickets
     const win = await H.openPage(server);
