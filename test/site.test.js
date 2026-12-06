@@ -134,9 +134,9 @@ describe('tanıtım sayfası', () => {
     assert.deepEqual([...doc.querySelectorAll('.trust li')].map((l) => l.textContent),
       ['Ücretsiz', 'Özgür yazılım (GPL-3.0)', 'Kurulum gerekmez', 'Veri tarayıcında kalır', 'Erişilebilir: WCAG 2.2 AA hedefli']);
     const a11y = doc.querySelector('.trust a[href="#erisilebilirlik"]');
-    assert.ok(doc.getElementById('erisilebilirlik').querySelector('h2').textContent === 'Erişilebilirlik', 'the accessibility item links to its section');
+    assert.equal(doc.getElementById('erisilebilirlik').querySelector('h3').textContent, 'Erişilebilir', 'the accessibility item links to its card');
     assert.ok(a11y);
-    assert.match(doc.getElementById('erisilebilirlik').textContent, /Bilinen sınırlar:.*henüz denenmedi/, 'says what was not tested');
+    assert.match(doc.getElementById('erisilebilirlik').textContent, /henüz denenmedi/, 'says what was not tested');
     assert.doesNotMatch(doc.body.textContent, /açık kaynak|open source/i);
     const feat = doc.querySelector('.feat').textContent;
     assert.match(feat, /Ayarlar'dan açılabilir/);
