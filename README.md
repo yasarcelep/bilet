@@ -6,6 +6,8 @@ TCDD ebilet'te **dolu** görünen bir trende yine de yer bulmak için bir usersc
 
 Bir tren Ankara → Bozüyük arasında dolu görünebilir, ama Ankara → Polatlı ve Polatlı → Bozüyük parçalarında boş koltuk olabilir. İki ayrı bilet alıp Polatlı'da koltuk değiştirerek ya da orada bekleyip sonraki trene geçerek gidebilirsin. Bilet Bul bu parçaları senin yaptığın aramalardan toplar, gidilebilecek rotaları fiyatıyla sıralar.
 
+Site: **[ebilet.sarman.tools](https://ebilet.sarman.tools/)**
+
 > TCDD Taşımacılık ile bağlantısı yoktur. Gönüllü, resmi olmayan bir araçtır.
 
 ## İçindekiler
@@ -126,7 +128,7 @@ Scripti değiştirdiğinde:
 
 ### Yayın
 
-Site Cloudflare'de, statik dosya sunan bir Worker olarak çalışır ([`wrangler.jsonc`](wrangler.jsonc)). Cloudflare tarafında elle bir şey kurulmaz ve derlenmez: main'e her push'ta [`deploy.yml`](.github/workflows/deploy.yml) testleri çalıştırır, `public/`'i derler, artifact olarak saklar ve `wrangler deploy` ile yayınlar.
+Site [ebilet.sarman.tools](https://ebilet.sarman.tools/) adresinde, Cloudflare'de statik dosya sunan bir Worker olarak çalışır ([`wrangler.jsonc`](wrangler.jsonc)). Cloudflare tarafında elle bir şey kurulmaz ve derlenmez: main'e her push'ta [`deploy.yml`](.github/workflows/deploy.yml) testleri çalıştırır, `public/`'i derler, artifact olarak saklar ve `wrangler deploy` ile yayınlar.
 
 Bunun için repoda iki secret gerekir (Settings → Secrets and variables → Actions):
 

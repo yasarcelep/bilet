@@ -36,6 +36,8 @@ describe('tanıtım sayfası', () => {
     assert.equal(doc.querySelector('h1') != null, true);
     for (const k of ['og:title', 'og:description', 'og:type', 'og:locale']) assert.ok(doc.querySelector(`meta[property="${k}"]`)?.content, k);
     assert.equal(doc.querySelector('meta[name="twitter:card"]').content, 'summary');
+    assert.equal(doc.querySelector('meta[property="og:url"]').content, 'https://ebilet.sarman.tools/');
+    assert.equal(doc.querySelector('link[rel=canonical]').href, 'https://ebilet.sarman.tools/');
     assert.doesNotMatch(doc.documentElement.outerHTML, /VOICE|claude:/, 'no leftovers from the design tool');
   });
 
