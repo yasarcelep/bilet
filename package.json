@@ -1,6 +1,6 @@
 {
   "name": "ebilet-koltuk-bulucu",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "private": true,
   "description": "ebilet için resmi olmayan koltuk bulucu userscript'i ve testleri",
   "scripts": {

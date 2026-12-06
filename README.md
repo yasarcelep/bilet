@@ -42,7 +42,10 @@ Ayarlar (⚙): saat penceresi, en az aktarma süresi, en çok bekleme süresi, o
 ```bash
 npm install
 npm test
+npm run build   # src/ değişince: index.html'deki kopyalanan kodu günceller
 ```
+
+Testler Node 20 ve üstünü ister.
 
 Testler (`test/`) scripti değiştirmeden çalıştırır: yerel bir sunucu ebilet'in `train-availability` uç noktasını taklit eder, script jsdom'daki bir sayfaya yüklenir, aramalar gerçek `XMLHttpRequest` ile yapılır ve panel Shadow DOM içinden okunur.
 
@@ -53,6 +56,7 @@ Testler (`test/`) scripti değiştirmeden çalıştırır: yerel bir sunucu ebil
 | `flow.test.js` | Arama sırası, siteye istek atmaması, Atla, yenileme sonrası kalıcılık, tekrar kontrol, değişiklik takibi |
 | `prefill.test.js` | Forma yazma, Ara'ya odaklanma ama basmama, sıradakine geçme, sıfırlanan formu yeniden doldurma |
 | `ui.test.js` | Boş durumlar, tik atma, küçültme, ayarların kalıcılığı, veri silme, hata olmaması |
+| `index.test.js` | `index.html`'deki kodun `src/` ile aynı olması |
 
 Testler canlı siteyi kapsamaz. TCDD yanıt şemasını ya da form yapısını değiştirirse testler geçmeye devam eder ama script gerçek sitede bozulabilir.
 
@@ -60,6 +64,8 @@ Testler canlı siteyi kapsamaz. TCDD yanıt şemasını ya da form yapısını d
 
 ```
 src/ebilet-koltuk-bulucu.user.js   userscript (tek dosya, bağımlılık yok)
+index.html                         tanıtım sayfası; kodu içinde taşır (npm run build)
+scripts/build-index.js             src/ → index.html
 test/                              node:test + jsdom testleri
-.github/workflows/test.yml         her push'ta testler (Node 20, 22)
+.github/workflows/test.yml         her push'ta testler (Node 20, 22, 24)
 ```
