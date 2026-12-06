@@ -16,7 +16,10 @@
 <meta name="twitter:title" content="bilet — dolu görünen trende yer bul">
 <meta name="twitter:description" content="ebilet'te dolu görünen seferler için ara istasyonlardaki boş koltukları birleştiren ücretsiz eklenti.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;600&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet"></noscript>
 <style>
 [hidden]{display:none!important}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0d10);--ink:light-dark(#0b0d10,#f3f4f6);--muted:light-dark(#5d6470,#9aa3af);--line:light-dark(#e6e8ec,#23272e);--card:light-dark(#f5f6f8,#14171c);--red:light-dark(#d10914,#ff4d57);--redtext:light-dark(#b30710,#ff6b73);--redsoft:light-dark(#fde8ea,#2a1215);--green:light-dark(#087a41,#34d399);--amber:light-dark(#a35a00,#f5b84a)}
@@ -267,11 +270,24 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     });
   });
 
+  // The page holds only the first lines of the script; the whole file is
+  // fetched once, when the code box comes near, a copy button is pointed at,
+  // or the code is opened or copied.
   const pre = document.getElementById('code');
-  const code = pre.textContent;
-  const ver = (code.match(/@version\s+(\S+)/) || [])[1] || '';
-  const lines = code.split('\n').length;
-  document.getElementById('meta').textContent = `v${ver} • ${lines} satır`;
+  const lines = +pre.dataset.lines;
+  document.getElementById('meta').textContent = `v${pre.dataset.version} • ${lines} satır`;
+  let codeP = null, code = null;
+  const load = () => codeP || (codeP = fetch(pre.dataset.src).then((r) => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then((t) => { code = t.replace(/\n$/, ''); return code; }, (e) => { codeP = null; throw e; }));
+  const reveal = () => load().then((t) => { if (pre.textContent !== t) pre.textContent = t; return t; });
+  const msg = document.getElementById('copymsg');
+  const failed = () => { msg.innerHTML = `Kod yüklenemedi. <a href="${pre.dataset.src}">Dosyayı aç</a>, oradan kopyala.`; };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load().catch(() => {}); } }, { rootMargin: '600px' });
+    io.observe(pre);
+  }
 
   // Folded to the first lines; the copy buttons always copy all of it.
   const more = document.getElementById('more');
@@ -282,22 +298,36 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   };
   more.parentElement.hidden = false;
   fold(true);
-  more.addEventListener('click', () => {
+  more.addEventListener('click', async () => {
     const folded = !pre.classList.contains('folded');
+    if (!folded) {
+      more.textContent = 'Kod yükleniyor…';
+      try { await reveal(); } catch (e) { fold(true); failed(); return; }
+    }
     fold(folded);
-    if (folded) pre.closest('.editor').scrollIntoView({ block: 'start' });
+    const box = pre.closest('.editor');
+    if (folded && box.scrollIntoView) box.scrollIntoView({ block: 'start' });
   });
 
-  const msg = document.getElementById('copymsg');
+  // Copy: with the code already here, plainly; otherwise hand the clipboard a
+  // promise of it (ClipboardItem), so the click still counts as the user's.
+  const write = () => {
+    if (code != null) return navigator.clipboard.writeText(code);
+    if (window.ClipboardItem && navigator.clipboard.write) {
+      return navigator.clipboard.write([new ClipboardItem({ 'text/plain': load().then((t) => new Blob([t], { type: 'text/plain' })) })]);
+    }
+    return load().then((t) => navigator.clipboard.writeText(t));
+  };
   const copy = async (btn) => {
     const label = btn.textContent;
     try {
-      await navigator.clipboard.writeText(code);
+      await write();
       btn.textContent = 'Kopyalandı ✓';
       btn.classList.add('done');
       msg.textContent = 'Kod panoya kopyalandı.';
       setTimeout(() => { btn.textContent = label; btn.classList.remove('done'); }, 2500);
     } catch (e) {
+      try { await reveal(); } catch (e2) { failed(); return; }
       const r = document.createRange();
       r.selectNodeContents(pre);
       const s = window.getSelection();
@@ -307,7 +337,11 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
       msg.textContent = 'Otomatik kopyalama engellendi; kod seçildi, Ctrl/⌘ C ile kopyala.';
     }
   };
-  ['copy', 'copyTop'].forEach((id) => { const b = document.getElementById(id); b.addEventListener('click', () => copy(b)); });
+  ['copy', 'copyTop'].forEach((id) => {
+    const b = document.getElementById(id);
+    b.addEventListener('click', () => copy(b));
+    for (const ev of ['pointerenter', 'focus', 'touchstart']) b.addEventListener(ev, () => load().catch(() => {}), { once: true, passive: true });
+  });
 }
 </script>
 

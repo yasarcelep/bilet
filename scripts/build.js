@@ -1,6 +1,7 @@
 'use strict';
-// Builds the site into public/: the landing page with the current script
-// embedded for its "Kodu kopyala" button and the real panel as its sample
+// Builds the site into public/: the landing page with the first lines of the
+// current script (the rest is fetched from the script file when it is opened or
+// copied, so the page stays light) and the real panel as its sample
 // picture (scripts/panel-sample.js), and the script itself so
 // Tampermonkey can install it from the page. public/ is not committed;
 // GitHub Actions builds it and deploys it to Cloudflare (wrangler.jsonc).
@@ -14,7 +15,9 @@ const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src', 'ebilet-koltuk-bulucu.user.js');
 const PAGE = path.join(ROOT, 'site', 'index.html');
 const OUT = path.join(ROOT, 'public');
-const PRE = /(<pre id="code"[^>]*>)[\s\S]*?(<\/pre>)/;
+const PRE = /<pre id="code"([^>]*)>[\s\S]*?(<\/pre>)/;
+// Lines shown in the folded code box before the script is fetched.
+const PREVIEW = 18;
 const SAMPLE = /<div inert><!-- npm run build: [^>]*--><\/div>/;
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -30,7 +33,12 @@ function render(html, script, sample) {
       if (!(k in sample.facts)) throw new Error(`site/index.html: unknown {{${k}}}`);
       return sample.facts[k];
     })
-    .replace(PRE, (_, open, close) => open + escapeHtml(script.replace(/\n$/, '')) + close)
+    .replace(PRE, (_, attrs, close) => {
+      const lines = script.replace(/\n$/, '').split('\n');
+      const ver = (script.match(/@version\s+(\S+)/) || [])[1] || '';
+      return `<pre id="code"${attrs} data-lines="${lines.length}" data-version="${escapeHtml(ver)}" data-src="${path.basename(SRC)}">` +
+        escapeHtml(lines.slice(0, PREVIEW).join('\n')) + close;
+    })
     .replace(SAMPLE, () => `<div inert><template shadowrootmode="open">${sample.html}</template></div>`);
 }
 
@@ -46,4 +54,4 @@ async function build(out = OUT) {
 
 if (require.main === module) build().then((out) => console.log('yazıldı:', path.relative(ROOT, out)), (e) => { console.error(e); process.exit(1); });
 
-module.exports = { render, build, SRC, PAGE };
+module.exports = { render, build, SRC, PAGE, PREVIEW };

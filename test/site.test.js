@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
-const { build, SRC } = require('../scripts/build');
+const { build, SRC, PREVIEW } = require('../scripts/build');
 
 describe('tanıtım sayfası', () => {
   let out, dom, doc;
@@ -18,9 +18,15 @@ describe('tanıtım sayfası', () => {
     doc = dom.window.document;
   });
 
-  it('build scripti hem sayfaya gömer hem de kurulabilir dosya olarak yazar', () => {
+  it('sayfaya yalnız kodun ilk satırlarını koyar, tamamını kurulabilir dosya olarak yazar', () => {
     const src = fs.readFileSync(SRC, 'utf8');
-    assert.equal(doc.getElementById('code').textContent, src.replace(/\n$/, ''));
+    const pre = doc.getElementById('code');
+    assert.equal(pre.textContent, src.split('\n').slice(0, PREVIEW).join('\n'), 'only a preview in the page');
+    assert.equal(pre.dataset.src, 'ebilet-koltuk-bulucu.user.js');
+    assert.equal(+pre.dataset.lines, src.replace(/\n$/, '').split('\n').length);
+    assert.equal(doc.getElementById('meta').textContent, `v${src.match(/@version\s+(\S+)/)[1]} • ${pre.dataset.lines} satır`);
+    assert.ok(fs.statSync(path.join(out, 'index.html')).size < 60000, 'the page stays light');
+    assert.match(doc.head.innerHTML, /rel="stylesheet" media="print" onload=/, 'fonts do not hold the page');
     assert.equal(fs.readFileSync(path.join(out, 'ebilet-koltuk-bulucu.user.js'), 'utf8'), src);
     const links = [...doc.querySelectorAll('a[href="ebilet-koltuk-bulucu.user.js"]')];
     assert.equal(links.length, 1, 'one install link');
@@ -101,15 +107,21 @@ describe('tanıtım sayfası', () => {
     assert.match(label, /en ucuz rota ₺440: 18:05 kalkış.*22:35 varış, 2 bilet, aynı tren/i);
   });
 
-  it('kod kutusu katlı açılır, düğmeyle açılıp kapanır, kopyalama hep tüm kodu alır', async () => {
+  it('kod kutusu katlı açılır, açınca kodu bir kez çeker, kopyalama hep tüm kodu alır', async () => {
     const pre = doc.getElementById('code'), more = doc.getElementById('more');
-    const lines = fs.readFileSync(SRC, 'utf8').replace(/\n$/, '').split('\n').length;
+    const src = fs.readFileSync(SRC, 'utf8');
+    const lines = src.replace(/\n$/, '').split('\n').length;
+    const fetched = [];
+    dom.window.fetch = async (u) => { fetched.push(u); return { ok: true, text: async () => src }; };
     assert.ok(pre.classList.contains('folded'));
     assert.equal(more.getAttribute('aria-expanded'), 'false');
     assert.equal(more.getAttribute('aria-controls'), 'code');
     assert.equal(more.textContent, `Kodun tamamını göster (${lines} satır)`);
     more.click();
+    for (let i = 0; i < 50 && pre.classList.contains('folded'); i++) await new Promise((r) => setTimeout(r, 10));
     assert.ok(!pre.classList.contains('folded'));
+    assert.equal(pre.textContent, src.replace(/\n$/, ''), 'the whole code once opened');
+    assert.deepEqual(fetched, ['ebilet-koltuk-bulucu.user.js']);
     assert.equal(more.getAttribute('aria-expanded'), 'true');
     assert.equal(more.textContent, 'Kodu katla');
     more.click();
@@ -140,6 +152,28 @@ describe('tanıtım sayfası', () => {
     assert.doesNotMatch(feat, /hesaba katılmaz/);
     assert.doesNotMatch(doc.querySelector('main').innerHTML, /<\/kbd>'/, 'no suffix glued to a key');
     assert.doesNotMatch(fs.readFileSync(SRC, 'utf8'), /Enter\\?'(a|e)\b/, 'the panel says "Enter tuşuna" too');
+  });
+
+  it('kod henüz çekilmemişken de kopyalama tüm kodu alır; çekilemezse dosyaya bağlantı verir', async () => {
+    const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+    const src = fs.readFileSync(SRC, 'utf8');
+    const fresh = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) {
+      w.fetch = async () => ({ ok: true, text: async () => src });
+    } });
+    let copied = '';
+    Object.defineProperty(fresh.window.navigator, 'clipboard', { value: { writeText: async (t) => { copied = t; } }, configurable: true });
+    fresh.window.document.getElementById('copyTop').click();
+    for (let i = 0; i < 50 && !copied; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(copied, src.replace(/\n$/, ''));
+    const down = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) {
+      w.fetch = async () => ({ ok: false, status: 503, text: async () => '' });
+    } });
+    Object.defineProperty(down.window.navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true });
+    down.window.document.getElementById('copy').click();
+    const msg = down.window.document.getElementById('copymsg');
+    for (let i = 0; i < 50 && !msg.textContent; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.match(msg.textContent, /Kod yüklenemedi\. Dosyayı aç/);
+    assert.equal(msg.querySelector('a').getAttribute('href'), 'ebilet-koltuk-bulucu.user.js');
   });
 
   it('altbilgide lisans ve kaynak kodu bağlantısı var', () => {

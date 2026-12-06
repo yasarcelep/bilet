@@ -153,7 +153,7 @@ Secret yoksa iş yine yeşil biter, yalnızca yayın adımını atlar.
 
 ```
 src/ebilet-koltuk-bulucu.user.js   userscript (tek dosya, bağımlılık yok)
-site/index.html                    tanıtım sayfası (kod bloğu boş, build doldurur)
+site/index.html                    tanıtım sayfası (kod bloğuna build ilk satırları koyar; tamamı açılınca ya da kopyalanınca script dosyasından çekilir)
 scripts/build.js                   site/ + src/ → public/
 wrangler.jsonc                     Cloudflare: public/'i sunan Worker
 test/                              node:test + jsdom testleri
