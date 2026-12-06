@@ -21,7 +21,7 @@ describe('panel arayüzü', () => {
     assert.equal(H.phase(win), 'start');
     assert.match(H.text(win), /1 Yolculuğu ara 2 Parçaları Enter ile ara 3 Rotayı seç/);
     assert.match(H.text(win), /ebilet'te yolculuğunu ara Nereden, nereye ve tarihi seç, Ara'ya bas/);
-    assert.match(H.text(win), /bütün hızlı trenlerine bakar/);
+    assert.match(H.text(win), /hızlı trenlerine bakar\. Hepsi doluysa önce yolun ortasındaki ana durağı/);
     assert.equal(H.all(win, '.tab').length, 0, 'no tabs before the first search');
   });
 
@@ -30,7 +30,7 @@ describe('panel arayüzü', () => {
     await H.search(win, server, 'ANK', 'IST');
     assert.equal(H.phase(win), 'run');
     assert.match(H.text(win, 'header'), /Ankara Gar → İstanbul\(Söğütlüçeşme\) · 6 Aralık/);
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK']);
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL'], 'the middle stop first');
     const j = win.__bilet.store.journey;
     assert.equal(j.range, null, 'all day');
     assert.deepEqual([...j.trains].sort(), [209996, 210116, 210294, 210462, 210566]);
@@ -40,7 +40,7 @@ describe('panel arayüzü', () => {
   it('sayfa açılınca kayıtlı yolculuk için hiçbir şey yapmaz; aynı arama onu sürdürür', async () => {
     const first = await H.openPage(server);
     await H.search(first, server, 'ANK', 'IST');
-    await H.search(first, server, 'ANK', 'ESK');
+    await H.search(first, server, 'ANK', 'POL');
     const win = await H.openPage(server, { storage: H.snapshotStorage(first), form: true });
     await H.sleep(1200);                                       // longer than the autofill delay
     assert.equal(H.phase(win), 'start', 'the start card, not the old journey');
@@ -48,7 +48,7 @@ describe('panel arayüzü', () => {
     assert.equal(win.document.querySelector('#fromTrainInput').value, '', 'form left alone');
     await H.search(win, server, 'ANK', 'IST');
     assert.equal(H.phase(win), 'run');
-    assert.match(H.text(win, '.next'), /Sıradaki arama · 3 \/ 6/, 'carries on where it was');
+    assert.match(H.text(win, '.next'), /Sıradaki arama · 3 \/ 4 Polatlı YHT → İstanbul/, 'carries on where it was');
   });
 
   it('aramalar sürerken yalnız sıradaki adım görünür; Duraklat sekmeleri açar', async () => {
@@ -60,12 +60,12 @@ describe('panel arayüzü', () => {
     H.pause(win);
     assert.equal(H.phase(win), 'paused');
     assert.deepEqual(H.all(win, '.tab').map(H.textOf), ['Rotalar', 'Seferler', 'Geçmiş']);
-    assert.match(H.text(win, '.next'), /Duraklatıldı · 1 \/ 7 arama yapıldı/);
-    assert.match(H.text(win, '.next'), /Sıradaki arama: Ankara Gar → Eskişehir/);
+    assert.match(H.text(win, '.next'), /Duraklatıldı · 1 \/ 4 arama yapıldı/);
+    assert.match(H.text(win, '.next'), /Sıradaki arama: Ankara Gar → Polatlı YHT/);
     assert.equal(H.nextSearch(win), null, 'the next search is not asked for while paused');
     H.resume(win);
     assert.equal(H.phase(win), 'run');
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK']);
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL']);
   });
 
   it('başka bir yolculuk aranınca ona geçer; eskisine dönünce yapılan aramalar boşa gitmez', async () => {
@@ -86,7 +86,7 @@ describe('panel arayüzü', () => {
     await H.search(win, server, 'ANK', 'IST');
     await H.runAllSearches(win, server);
     H.root(win).querySelector('[aria-label="Küçült"]').click();
-    assert.equal(H.text(win, '.pill'), 'bilet 6 rota · en ucuz ₺620');
+    assert.equal(H.text(win, '.pill'), 'bilet 3 rota · en ucuz ₺620');
     const again = await H.openPage(server, { storage: H.snapshotStorage(win) });
     assert.ok(H.root(again).querySelector('.pill'), 'still collapsed after reload');
     H.root(again).querySelector('.pill').click();

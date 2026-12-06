@@ -51,8 +51,7 @@ describe('tanıtım sayfası', () => {
     assert.ok(sample.querySelector('style').textContent.includes('.card{'), "the panel's own CSS");
     assert.equal(sample.querySelector('h2').textContent, 'bilet');
     assert.equal(sample.querySelector('[role=tab][aria-selected=true]').id, 'bilet-tab-routes');
-    assert.match(sample.body.textContent, /Duraklatıldı/);
-    assert.match(sample.body.textContent, /Sıradaki arama/);
+    assert.match(sample.body.textContent, /Tüm aramalar tamam/);
     assert.match(sample.body.textContent, /Kalkış saati: tüm gün/);
     assert.doesNotMatch(sample.body.textContent, /Hedefler/);
     assert.match(sample.body.textContent, /₺440/);
@@ -61,7 +60,7 @@ describe('tanıtım sayfası', () => {
 
   it('görsellerin metin karşılığı var', () => {
     const mock = doc.querySelector('.panel[role=img]');
-    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → İstanbul.*sıradaki arama.*₺440.*Eskişehir'de aynı trende koltuk değiştiriliyor/);
+    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → İstanbul.*Aramalar bitti.*₺440.*Eskişehir'de aynı trende koltuk değiştiriliyor/);
     const rails = [...doc.querySelectorAll('.rail')];
     assert.ok(rails.length >= 2);
     for (const r of rails) assert.ok(r.getAttribute('role') === 'img' && r.getAttribute('aria-label'), 'rail has alt text');
@@ -98,9 +97,7 @@ describe('tanıtım sayfası', () => {
     assert.match(doc.querySelector('.cap').textContent, /uydurma verilerle\. Fiyatlar gerçek değil/);
     const label = doc.querySelector('.panel').getAttribute('aria-label');
     assert.match(label, /^Panel örneği, uydurma verilerle/);
-    assert.match(label, /Aramalar duraklatılmış: \d+ \/ \d+ arama yapıldı/);
-    const shown = html.match(/Sıradaki arama: ([^<]+)</)[1];
-    assert.ok(label.includes(`sıradaki arama ${shown}.`), 'the same next search as in the picture');
+    assert.match(label, /Aramalar bitti: 5 \/ 5 arama yapıldı/);
     assert.match(label, /en ucuz rota ₺440: 18:05 kalkış.*22:35 varış, 2 bilet, aynı tren/i);
   });
 

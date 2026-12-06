@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.15.0
+// @version      0.16.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -596,56 +596,50 @@
   }
 
   // Next search: first the pairs asked for again (Tekrar kontrol et, Tekrar
-  // dene) and the trip itself; then only for the trains still full (no route
-  // on the same train), each with its own stops:
-  //   1. origin → a stop, the main stops first (where most full trains stop,
-  //      then the one nearest the middle of the trip); right after it that stop →
-  //      destination, if a full train has a seat on the first piece (2 tickets);
-  //   2. later stops → destination, for full trains that can leave the origin;
-  //   3. the middle piece between the two (3 tickets).
-  // Pairs ebilet does not sell are left out; one search answers for every train.
-  // left counts what is planned now: it shrinks as the pieces come in.
+  // dene) and the trip itself. The searches stop as soon as one train goes the
+  // whole way on its own: a seat on it, or seats to change on it. A route that
+  // needs a change of train does not stop them.
+  // Otherwise, a rough binary search for the farthest stop one can reach:
+  //   1. origin → the middle stop. A seat there: that stop → destination next;
+  //      none of it: a stop nearer the origin. No seat to a stop, no point in
+  //      asking onward from it.
+  //   2. if no train goes on from the farthest stop reached, the same search
+  //      again from there (3 or more tickets).
+  // First only over the main stops (where most of the full trains stop), then,
+  // if that finds nothing, over every stop. Pairs ebilet does not sell are left
+  // out; one search answers for every train.
+  // left is a rough count of the searches still to come.
   function nextSearch(found) {
     const j = J(), o = j.o, d = j.d;
     const asked = (a, b) => !!store.searched[searchedKey(a, b, j.day)];
     // seats count once the pair is searched (again): after a re-check old ones do not
     const free = (t) => (a, b) => { const p = asked(a, b) && seatsOf(store.pairs[pairKey(t, a, b)]); return !!(p && p.usable > 0); };
-    const trains = useTrains();
-    const stops = new Map(trains.map((t) => [t, (j.trainStops[t] || []).map((s) => s.id)]));
-    const full = trains.filter((t) => inRange(j.deps[t], j.range) && stops.get(t).length > 1 && !ownRoute(stops.get(t), o, d, free(t)));
-    const plan = [];
-    const add = (a, b, ready, any) => {
-      if (a !== b && !asked(a, b) && (any || sells(a, b)) && !plan.some((x) => x.a === a && x.b === b)) plan.push({ a, b, ready });
-    };
-    for (const [a, b] of (j.again || []).concat([[o, d]])) add(a, b, true, true);
-    const at = (m) => full.filter((t) => stops.get(t).includes(m));
-    // how far along the trip a stop is, 0..1: by time where known, else by order
-    const along = (m) => {
-      const xs = [];
-      for (const t of at(m)) {
-        const ss = j.trainStops[t] || [], a = ss.find((x) => x.id === m), s0 = ss[0], s1 = ss[ss.length - 1];
-        if (a && a.at != null && s0.at != null && s1.at > s0.at) xs.push((a.at - s0.at) / (s1.at - s0.at));
+    const stops = new Map(useTrains().map((t) => [t, (j.trainStops[t] || []).map((s) => s.id)]));
+    const trains = useTrains().filter((t) => inRange(j.deps[t], j.range) && stops.get(t).length > 1);
+    const go = (a, b, left) => ({ next: { a, b }, left: Math.max(1, left) });
+    for (const [a, b] of (j.again || []).concat([[o, d]])) if (a !== b && !asked(a, b)) return go(a, b, 1);
+    if (trains.some((t) => ownRoute(stops.get(t), o, d, free(t)))) return { next: null, left: 0 };
+    const order = found.stations;
+    const probes = (n) => (n > 0 ? Math.ceil(Math.log2(n + 1)) : 0);
+    for (const onlyMain of [true, false]) {
+      let from = o, ts = trains;
+      for (let hop = 1; hop < CFG.maxLegs; hop++) {
+        const at = (m) => ts.filter((t) => { const st = stops.get(t); return st.indexOf(m) > st.indexOf(from); });
+        let C = order.slice(order.indexOf(from) + 1, order.indexOf(d)).filter((m) => at(m).length && sells(from, m));
+        if (onlyMain) C = C.filter((m) => at(m).length * 2 >= ts.length);
+        const reach = (m) => at(m).filter((t) => free(t)(from, m));
+        let lo = -1;
+        C.forEach((m, i) => { if (asked(from, m) && reach(m).length) lo = i; });
+        let hi = C.length;
+        for (let i = C.length - 1; i > lo; i--) if (asked(from, C[i])) hi = i;
+        const rest = probes(hi - lo - 1);
+        if (lo >= 0 && !asked(C[lo], d) && sells(C[lo], d)) return go(C[lo], d, 1 + rest);
+        if (hi - lo > 1) return go(from, C[(lo + hi + 1) >> 1], rest + 1);   // of two, the farther
+        if (lo < 0) break;
+        ts = reach(C[lo]); from = C[lo];
       }
-      return xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : found.stations.indexOf(m) / (found.stations.length - 1);
-    };
-    const mids = found.stations.filter((m) => m !== o && m !== d).reverse()
-      .map((m, k) => ({ m, k, n: at(m).length, mid: Math.abs(along(m) - 0.5) }))
-      .sort((x, y) => y.n - x.n || x.mid - y.mid || x.k - y.k).map((x) => x.m);
-    for (const m of mids) {
-      if (!at(m).length || !sells(o, m)) continue;
-      if (!asked(o, m)) { add(o, m, true); add(m, d, false); }
-      else if (at(m).some((t) => free(t)(o, m))) add(m, d, true);
     }
-    const ends = full.map((t) => {
-      const st = stops.get(t), f = free(t);
-      return { st, A: st.filter((x) => x !== o && x !== d && f(o, x)), B: st.filter((x) => x !== o && x !== d && f(x, d)) };
-    });
-    for (const m of mids) {
-      if (ends.some(({ st, A }) => st.includes(m) && A.some((a) => st.indexOf(a) < st.indexOf(m)))) add(m, d, true);
-    }
-    for (const { st, A, B } of ends) for (const a of A) for (const b of B) if (st.indexOf(a) < st.indexOf(b)) add(a, b, true);
-    const next = plan.find((x) => x.ready) || null;
-    return { next: next && { a: next.a, b: next.b }, left: next ? plan.length : 0 };
+    return { next: null, left: 0 };
   }
 
   /* ------------------------------------------------------------------ *
@@ -1268,8 +1262,9 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
         return c;
       }
       c.appendChild(h('div', 'ask', '<b>ebilet\'te yolculuğunu ara</b>Nereden, nereye ve tarihi seç, Ara\'ya bas.'));
-      c.appendChild(h('div', 'msg', 'Script o günün bütün hızlı trenlerine bakar. Dolu trenler için önce ana durakları, sonra küçük durakları forma yazar, ' +
-        'her birinde sen Enter tuşuna basarsın. Belirli bir saat aralığı istersen sonra seçebilirsin.'));
+      c.appendChild(h('div', 'msg', 'Script o günün hızlı trenlerine bakar. Hepsi doluysa önce yolun ortasındaki ana durağı, sonra gerekirse daha yakın ya da uzak durakları forma yazar; ' +
+        'bir tren baştan sona gidebilir olunca durur. '+
+        'Her aramada sen Enter tuşuna basarsın. Belirli bir saat aralığı istersen sonra seçebilirsin.'));
       return c;
     }
     if (m.phase === 'run') {
@@ -1534,5 +1529,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.15.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.16.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

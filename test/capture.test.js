@@ -90,15 +90,15 @@ describe('yakalama ve ayrıştırma', () => {
   });
 
   it('başka hatalarda mesaj gösterir ve geçmişe hata olarak yazar', async () => {
-    server.scenario.failOnce.add('ANK>ESK');
+    server.scenario.failOnce.add('ANK>POL');
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
-    const status = await H.search(win, server, 'ANK', 'ESK');
+    const status = await H.search(win, server, 'ANK', 'POL');
     assert.equal(status, 500);
     assert.match(H.text(win, '.next'), /Site bu aramaya yanıt vermedi \(HTTP 500 — Internal error\)/);
-    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'the failed search is asked for again');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL'], 'the failed search is asked for again');
     H.openTab(win, 'Geçmiş');
-    assert.match(H.text(win), /Ankara Gar → Eskişehir hata \(HTTP 500 · Internal error\)/);
+    assert.match(H.text(win), /Ankara Gar → Polatlı YHT hata \(HTTP 500 · Internal error\)/);
   });
 
   it('fetch ile yapılan aramaları da yakalar', async () => {

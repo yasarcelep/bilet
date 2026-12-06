@@ -12,12 +12,16 @@ const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('./helpers');
 
-async function journey(server, { range, settings } = {}) {
+// The panel stops searching at the first train that goes on its own; these
+// tests are about the routes, so they search every piece themselves.
+const PIECES = [['ANK', 'POL'], ['ANK', 'ESK'], ['POL', 'ESK'], ['POL', 'IST'], ['ESK', 'IST']];
+async function journey(server, { range, settings, all = true } = {}) {
   const win = await H.openPage(server);
   if (settings) setSettings(win, settings);
   await H.search(win, server, 'ANK', 'IST');
   if (range) H.setRange(win, ...range);
-  await H.runAllSearches(win, server);
+  if (all) for (const [a, b] of PIECES) await H.search(win, server, a, b);
+  else await H.runAllSearches(win, server);
   return win;
 }
 
@@ -103,15 +107,12 @@ describe('rota hesabı', () => {
     const deps = new Set(H.routes(win).map((r) => r.times.slice(0, 5)));
     assert.deepEqual([...deps].sort(), ['17:50', '18:05']);
     assert.match(H.text(win, '.next .rng'), /Kalkış saati: 17:45–18:10 arası/);
-    assert.equal(win.__bilet.store.log.length, 6, 'the 17:25, 18:30 and 21:00 need no search of their own');
-    H.setRange(win);                                       // all day again: only the 17:25's missing piece
-    assert.deepEqual(H.nextSearch(win), ['POL', 'ESK']);
-    await H.runAllSearches(win, server);
+    H.setRange(win);                                       // all day again
     assert.equal(H.routes(win).length, 6);
   });
 
   it('aralıkta yer yoksa bunu ve ne yapılabileceğini söyler', async () => {
-    const win = await journey(server, { range: ['18:30', '18:30'] });   // 18:30 has no seat from Ankara
+    const win = await journey(server, { range: ['18:30', '18:30'], all: false });   // 18:30 has no seat from Ankara
     H.openTab(win, 'Rotalar');
     assert.equal(H.all(win, '.rc').length, 0);
     assert.match(H.text(win), /Bu saat aralığında şu an yer yok/);

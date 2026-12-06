@@ -1,7 +1,7 @@
 'use strict';
 // The landing page's "Örnek görünüm" is the real panel, not a drawing of it:
 // the script runs in jsdom with the test scenario (Ankara Gar → İstanbul, changing seats at Eskişehir, all
-// departures, paused part way through the searches) and the Rotalar view is
+// departures, searches run until a train goes the whole way) and the Rotalar view is
 // copied out with the panel's own CSS. So the picture can never fall behind
 // the script. The page's {{dep}}, {{tickets}} … come from the same route.
 // The scenario's prices are made up; the page says so.
@@ -18,12 +18,7 @@ async function panelSample() {
     sc.seats['210116|ANK>ESK'] = [1, 290]; sc.seats['210116|ESK>IST'] = [1, 150];   // cheaper than waiting for the 18:30
     const win = await H.openPage(server, { form: true });
     await H.search(win, server, 'ANK', 'IST');
-    for (let i = 0; i < 4; i++) {
-      const next = H.nextSearch(win);
-      await H.search(win, server, next[0], next[1]);
-    }
-    // the tabs are shown while the searches are paused
-    if (H.phase(win) === 'run') H.pause(win);
+    for (let next; (next = H.nextSearch(win));) await H.search(win, server, next[0], next[1]);
     H.openTab(win, 'Rotalar');
     const root = H.root(win);
     const css = root.querySelector('style').textContent;
@@ -38,9 +33,8 @@ async function panelSample() {
       tickets: String(legs.length), leg1: legs[0], leg2: legs[1],
       kind: /aynı tren/.test(best.querySelector('.meta').textContent) ? 'aynı tren' : 'aktarmalı',
       routes: root.querySelector('.tab em').textContent,
-      progress: root.querySelector('[role=progressbar]').getAttribute('aria-valuetext'),
+      progress: ((n) => `${n} / ${n} arama yapıldı`)(root.textContent.match(/Tüm aramalar tamam · (\d+)/)[1]),
       via: best.querySelector('.xfer.same').textContent.split(' · ')[0],
-      next: [...root.querySelectorAll('.next .msg')].map((e) => e.textContent).find((t) => t.startsWith('Sıradaki arama: ')).slice(16),
     };
     win.close();
     // Shown in a figure, not fixed to the corner of the screen.
