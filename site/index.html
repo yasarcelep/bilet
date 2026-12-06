@@ -49,17 +49,7 @@ h1{font-weight:750;font-size:clamp(40px,5.6vw,64px);line-height:1.02;letter-spac
 .trust li::before{content:"✓ ";color:var(--green);font-weight:700}
 .stage{position:relative;border-radius:28px;background:var(--red);padding:clamp(20px,3.5vw,40px);overflow:hidden}
 .stage::before{content:"";position:absolute;inset:auto -10% -40% -10%;height:70%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 3px,transparent 3px 46px);transform:perspective(400px) rotateX(58deg);transform-origin:bottom}
-.panel{position:relative;background:#101418;color:#e8eef4;border-radius:14px;border:1px solid #2a3440;box-shadow:0 18px 40px rgba(0,0,0,.28);font:13px/1.5 system-ui,sans-serif;max-width:430px;margin:0 auto}
-.ph{display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #2a3440;font-weight:600}
-.ph span{color:#9fb3c8;font-weight:400}
-.pb{padding:10px 12px}
-.dim{color:#9fb3c8}
-.next{border:1px solid #38d39f;border-radius:8px;padding:8px 10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.chip{border:1px solid #38d39f;background:#13362a;color:#38d39f;border-radius:6px;padding:3px 9px;font-size:12px;white-space:nowrap}
-.okc{color:#38d39f}.warn{color:#e0b34c}
-.rc{border:1px solid #2a3440;border-radius:8px;padding:8px 10px;margin-top:8px}
-.rc div{padding-left:10px}
-.rc div:first-child{padding-left:0}
+.panel{max-width:410px;margin:0 auto;position:relative}
 .cap{color:#fff;font-size:13px;text-align:center;margin:14px 0 0;position:relative}
 h2{font-weight:750;font-size:clamp(28px,3.4vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 10px}
 .sub{color:var(--muted);margin:0 0 28px;max-width:60ch}
@@ -121,24 +111,8 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
       <ul class="trust"><li>Ücretsiz</li><li>Veri tarayıcında kalır</li><li>Klavye ve ekran okuyucuyla kullanılır</li></ul>
     </div>
     <figure class="stage" style="margin:0">
-      <div class="panel" role="img" aria-label="Panel örneği. Yolculuk: Ankara Gar → Bozüyük YHT, 6 Aralık. Sıradaki arama Polatlı YHT → Bozüyük YHT, 2 arama kaldı. 18:30 hedefi için en ucuz rota 620 lira: 18:05'te Ankara Gar'dan binip 18:41'de Polatlı'da aynı trende koltuk değiştiriyor, 19:46'da Bozüyük'e varıyor. İkinci seçenek 625 lira: 17:50 treniyle Polatlı'ya gidip 15 dakika bekleyerek sonraki trene geçiyor.">
-        <div class="ph">Bilet Bul <span id="pver"></span></div>
-        <div class="pb">
-          <div class="dim">Yolculuk: <b style="color:#e8eef4">Ankara Gar → Bozüyük YHT</b> • 6 Aralık</div>
-          <div class="next"><div>Sıradaki arama: <b>Polatlı YHT → Bozüyük YHT</b><br><span class="dim">2 arama kaldı</span></div><span class="chip">Formu doldur</span></div>
-          <div class="dim" style="margin-top:6px">Hedefler</div>
-          <div><b>18:30</b> hedefi • <span class="okc">✅ ₺620 • kalkış 18:05, varış 19:46</span></div>
-          <div class="rc">
-            <div><b class="okc">₺620</b> • <b>18:05 → 19:46</b> <span class="dim">• 2 bilet • aynı tren</span></div>
-            <div>18:05 Ankara Gar → 18:41 Polatlı YHT <span class="dim">• Ekonomi ₺240</span></div>
-            <div class="warn">⏱ Polatlı YHT: aynı trende koltuk değiştir</div>
-            <div>18:41 Polatlı YHT → 19:46 Bozüyük YHT <span class="dim">• Ekonomi ₺380</span></div>
-          </div>
-          <div class="rc">
-            <div><b class="okc">₺625</b> • <b>17:50 → 19:46</b> <span class="dim">• 1 aktarma</span></div>
-            <div class="warn">⏱ Polatlı YHT: 15 dk bekle, sonraki trene bin</div>
-          </div>
-        </div>
+      <div class="panel" role="img" aria-label="Panel örneği. Yolculuk Ankara Gar → Bozüyük YHT, 6 Aralık. Sıradaki arama Polatlı YHT → Eskişehir, Formu doldur ve Atla düğmeleriyle. Rotalar sekmesi açık, 3 rota bulundu. 18:30 hedefi için en ucuz rota 620 lira: 18:05'te Ankara Gar'dan kalkış, 19:46'da varış, 2 bilet, aynı tren; Polatlı YHT'de aynı trende koltuk değiştiriliyor.">
+        <div inert><!-- npm run build: gerçek panelin görüntüsü (scripts/panel-sample.js) --></div>
       </div>
       <figcaption class="cap">Örnek görünüm. Panel ebilet sayfasının sağ altında açılır.</figcaption>
     </figure>
@@ -266,7 +240,6 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   const code = pre.textContent;
   const ver = (code.match(/@version\s+(\S+)/) || [])[1] || '';
   document.getElementById('meta').textContent = `v${ver} • ${code.split('\n').length} satır`;
-  document.getElementById('pver').textContent = 'v' + ver;
 
   const msg = document.getElementById('copymsg');
   const copy = async (btn) => {

@@ -12,8 +12,8 @@ const { build, SRC } = require('../scripts/build');
 
 describe('tanıtım sayfası', () => {
   let out, dom, doc;
-  before(() => {
-    out = build(fs.mkdtempSync(path.join(os.tmpdir(), 'site-')));
+  before(async () => {
+    out = await build(fs.mkdtempSync(path.join(os.tmpdir(), 'site-')));
     dom = new JSDOM(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), { runScripts: 'dangerously', pretendToBeVisual: true });
     doc = dom.window.document;
   });
@@ -41,9 +41,22 @@ describe('tanıtım sayfası', () => {
     assert.doesNotMatch(doc.documentElement.outerHTML, /VOICE|claude:/, 'no leftovers from the design tool');
   });
 
+  it('örnek görünüm gerçek panelden alınır', () => {
+    const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+    const tpl = html.match(/<div inert><template shadowrootmode="open">([\s\S]*?)<\/template><\/div>/);
+    assert.ok(tpl, 'sample is in a declarative shadow root, not clickable');
+    const sample = new JSDOM(`<body>${tpl[1]}</body>`).window.document;
+    assert.ok(sample.querySelector('style').textContent.includes('.card{'), "the panel's own CSS");
+    assert.equal(sample.querySelector('h2').textContent, 'Bilet Bul');
+    assert.equal(sample.querySelector('[role=tab][aria-selected=true]').id, 'tcdd-tab-routes');
+    assert.match(sample.body.textContent, /Sıradaki arama/);
+    assert.match(sample.body.textContent, /₺620/);
+    assert.match(sample.body.textContent, /18:05 → 19:46/);
+  });
+
   it('görsellerin metin karşılığı var', () => {
     const mock = doc.querySelector('.panel[role=img]');
-    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → Bozüyük.*620 lira.*Polatlı.*625 lira/);
+    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → Bozüyük.*Sıradaki arama.*620 lira.*Polatlı/);
     const rails = [...doc.querySelectorAll('.rail')];
     assert.ok(rails.length >= 2);
     for (const r of rails) assert.ok(r.getAttribute('role') === 'img' && r.getAttribute('aria-label'), 'rail has alt text');
