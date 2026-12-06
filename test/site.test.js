@@ -176,6 +176,20 @@ describe('tanıtım sayfası', () => {
     assert.equal(msg.querySelector('a').getAttribute('href'), 'ebilet-koltuk-bulucu.user.js');
   });
 
+  it('LLM\'ler ve arama motorları için: llms.txt, robots.txt, sitemap, yapılandırılmış veri', () => {
+    const src = fs.readFileSync(SRC, 'utf8');
+    const llms = fs.readFileSync(path.join(out, 'llms.txt'), 'utf8');
+    assert.match(llms, /^# bilet\n\n> /, 'llms.txt: a title and a summary line');
+    assert.match(llms, /https:\/\/bilet\.sarman\.tools\/ebilet-koltuk-bulucu\.user\.js/);
+    assert.doesNotMatch(llms, /açık kaynak|open source/i);
+    assert.match(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8'), /Allow: \/[\s\S]*Sitemap: https:\/\/bilet\.sarman\.tools\/sitemap\.xml/);
+    assert.match(fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/bilet\.sarman\.tools\/<\/loc>/);
+    const ld = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
+    assert.equal(ld['@type'], 'SoftwareApplication');
+    assert.equal(ld.softwareVersion, src.match(/@version\s+(\S+)/)[1]);
+    assert.equal(doc.querySelector('link[rel=alternate][type="text/markdown"]').getAttribute('href'), '/llms.txt');
+  });
+
   it('altbilgide lisans ve kaynak kodu bağlantısı var', () => {
     const links = [...doc.querySelectorAll('footer a')].map((a) => [a.textContent, a.href]);
     assert.deepEqual(links, [

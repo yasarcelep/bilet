@@ -58,13 +58,13 @@ describe('yakalama ve ayrıştırma', () => {
     assert.doesNotMatch(H.text(win), /Tekerlekli/i);
   });
 
-  it('boş yer sayısını ve en ucuz satılabilir sınıfın fiyatını gösterir', async () => {
+  it('boş yer sayısını her satılabilir sınıfın fiyatıyla gösterir', async () => {
     server.scenario.business['210462|ANK>POL'] = [2, 400];
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'POL');
     H.openTab(win, 'Seferler');
     const r1725 = H.all(win, '.row').map((r) => H.textOf(r)).find((t) => t.startsWith('17:25'));
-    assert.equal(r1725, '17:25 → 18:01 13 boş · ₺240'); // 11 economy + 2 business, cheapest ₺240
+    assert.equal(r1725, '17:25 → 18:01 11 Ekonomi ₺240 · 2 Business ₺400'); // each class with its seats and price
   });
 
   it('başka API çağrılarını (takvim gibi) görmezden gelir', async () => {

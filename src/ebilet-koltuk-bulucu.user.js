@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.20.0
+// @version      0.21.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -535,7 +535,7 @@
       if (!idx.has(a) || !idx.has(b) || idx.get(a) >= idx.get(b)) continue;
       if (isSlow(train) || (slowOn.get(`${a}>${b}`) || new Set()).has(train)) continue;
       const fare = fareFor(p, need());
-      const e = { train, a, b, dep: p.dep, arr: p.arr, price: fare.price, parts: fare.parts, cls: p.cls, seats: p.usable, ts: p.ts };
+      const e = { train, a, b, dep: p.dep, arr: p.arr, price: fare.price, parts: fare.parts, cl: p.cl, cls: p.cls, seats: p.usable, ts: p.ts };
       if (!from.has(a)) from.set(a, []);
       from.get(a).push(e);
     }
@@ -1013,6 +1013,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
 .stop{position:relative;padding:3px 0;display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
 .stop::before{content:"";position:absolute;left:-22px;top:8px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #111827}
 .stop .c{color:#6b7280;font-size:12.5px;white-space:nowrap}
+.tl .alt{color:#6b7280;font-size:12px;margin:-2px 0 4px 22px}
 .xfer{margin:3px 0;padding:4px 8px;border-radius:8px;font-size:12.5px;background:#fff7ed;color:#9a3412}
 .xfer.same{background:#eff6ff;color:#1e40af}
 .rf{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#6b7280}
@@ -1460,6 +1461,22 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     return parts.map((x) => `${need() > 1 ? `${x.k} × ` : ''}${esc(title(x.name || ''))} ${fmtPrice(x.price)}`).join(' + ');
   }
 
+  // The classes a leg also has seats in, beyond the ones priced: "Business ₺1.485 (2 boş)".
+  function otherClasses(l) {
+    const used = new Set((l.parts || []).map((x) => x.name));
+    return (l.cl || []).filter((c) => c.n > 0 && !used.has(c.name))
+      .map((c) => `${esc(title(c.name))} ${fmtPrice(c.price)} (${c.n} boş)`).join(', ');
+  }
+
+  // Seats and prices per class on a pair: "13 boş · ₺240", or with two classes
+  // "11 Ekonomi ₺240 · 2 Business ₺370".
+  function seatBadge(p) {
+    const cl = (p.cl || []).filter((c) => c.n > 0).sort((x, y) => (x.price ?? 1e12) - (y.price ?? 1e12));
+    return cl.length > 1
+      ? cl.map((c) => `${c.n} ${title(c.name)} ${fmtPrice(c.price)}`).join(' · ')
+      : `${p.usable} boş · ${fmtPrice(p.price)}`;
+  }
+
   function routeCard(r, best) {
     const c = h('article', 'rc' + (best ? ' best' : ''));
     const kind = r.tickets === 1 ? 'tek bilet' : `${r.tickets} bilet · ${r.changes ? `${r.changes} aktarma` : 'aynı tren'}`;
@@ -1475,6 +1492,8 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
           : h('div', 'xfer', `${where} · ${fmtDur(l.dep - prev.arr)} bekle, sonraki trene bin`));
       }
       tl.appendChild(h('div', 'stop', `<span><b>${fmtTime(l.dep)}</b> ${esc(title(nameOf(l.a)))}</span><span class="c">${legFare(l)}</span>`));
+      const other = otherClasses(l);
+      if (other) tl.appendChild(h('div', 'alt', `Bu parçada ayrıca ${other}`));
     });
     const last = r.legs[r.legs.length - 1];
     tl.appendChild(h('div', 'stop', `<span><b>${fmtTime(last.arr)}</b> ${esc(title(nameOf(last.b)))}</span>`));
@@ -1493,7 +1512,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     const row = h('div', 'row static' + (dim ? ' dim' : ''));
     row.appendChild(h('span', 'tm', `${fmtTime(depOf(t))} → ${fmtTime(arrOf(t))}${isSlow(t.id) ? ' · yavaş, aranmıyor' : ''}`));
     row.appendChild(p.usable > 0
-      ? h('span', 'badge free', `${p.usable} boş · ${fmtPrice(p.price)}`)
+      ? h('span', 'badge free', esc(seatBadge(p)))
       : h('span', 'badge full', 'dolu'));
     return row;
   }
@@ -1619,5 +1638,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.20.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.21.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

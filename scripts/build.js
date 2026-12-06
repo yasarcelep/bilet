@@ -22,20 +22,22 @@ const SAMPLE = /<div inert><!-- npm run build: [^>]*--><\/div>/;
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// {{price}}, {{dep}} … in the page are the sample's best route (see panel-sample.js).
+// {{price}}, {{dep}} … in the page are the sample's best route (see panel-sample.js);
+// {{version}} is the script's.
 const FACT = /\{\{(\w+)\}\}/g;
 
 function render(html, script, sample) {
   if (!PRE.test(html)) throw new Error('site/index.html: no <pre id="code"> block');
   if (!SAMPLE.test(html)) throw new Error('site/index.html: no panel sample placeholder');
+  const ver = (script.match(/@version\s+(\S+)/) || [])[1] || '';
   return html
     .replace(FACT, (_, k) => {
+      if (k === 'version') return ver;
       if (!(k in sample.facts)) throw new Error(`site/index.html: unknown {{${k}}}`);
       return sample.facts[k];
     })
     .replace(PRE, (_, attrs, close) => {
       const lines = script.replace(/\n$/, '').split('\n');
-      const ver = (script.match(/@version\s+(\S+)/) || [])[1] || '';
       return `<pre id="code"${attrs} data-lines="${lines.length}" data-version="${escapeHtml(ver)}" data-src="${path.basename(SRC)}">` +
         escapeHtml(lines.slice(0, PREVIEW).join('\n')) + close;
     })
@@ -49,6 +51,10 @@ async function build(out = OUT) {
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'index.html'), render(fs.readFileSync(PAGE, 'utf8'), script, sample));
   fs.copyFileSync(SRC, path.join(out, path.basename(SRC)));
+  // llms.txt, robots.txt, sitemap.xml: served as they are.
+  for (const f of fs.readdirSync(path.dirname(PAGE))) {
+    if (f !== path.basename(PAGE)) fs.copyFileSync(path.join(path.dirname(PAGE), f), path.join(out, f));
+  }
   return out;
 }
 

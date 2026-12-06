@@ -50,6 +50,7 @@ describe('arama akışı ve takip', () => {
     server.scenario.seats['210294|ANK>IST'] = [1, 990];      // one economy seat
     server.scenario.business['210294|ANK>IST'] = [1, 1485];  // and one business seat
     server.scenario.seats['210566|ANK>IST'] = [3, 990];
+    server.scenario.business['210566|ANK>IST'] = [2, 1485];
     server.scenario.people = 2;
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'IST');
@@ -62,6 +63,7 @@ describe('arama akışı ve takip', () => {
     assert.match(two.meta, /fiyat 2 kişinin toplamı/);
     assert.equal(mixed.price, '₺2.475');
     assert.match(H.textOf(H.all(win, '.rc').find((c) => /18:30/.test(H.textOf(c)) && /2\.475/.test(H.textOf(c)))), /1 × Ekonomi ₺990 \+ 1 × Business ₺1\.485/);
+    assert.match(two.text, /Bu parçada ayrıca Business ₺1\.485 \(2 boş\)/, 'the business price is shown too');
     assert.equal(rs[0].price, '₺1.980', 'the cheaper one first');
   });
 
