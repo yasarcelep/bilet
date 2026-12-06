@@ -29,7 +29,9 @@ describe('tanıtım sayfası', () => {
 
   it('dili, başlığı, ana bölgesi ve atlama bağlantısı var', () => {
     assert.equal(doc.documentElement.lang, 'tr');
-    assert.match(doc.title, /Bilet Bul/);
+    assert.match(doc.title, /^bilet — /);
+    assert.equal(doc.querySelector(".logo").textContent, "bilet");
+    assert.equal(doc.querySelector(".logo i"), null, "no logo mark");
     assert.ok(doc.querySelector('meta[name=description]').content);
     assert.equal(doc.querySelector('a.skip').getAttribute('href'), '#main');
     assert.ok(doc.querySelector('main#main'));
