@@ -3,9 +3,9 @@
 // on Cloudflare; .github/workflows/deploy.yml builds and deploys on every push
 // to main. To deploy from your own machine: npm run build && npx wrangler deploy
 {
-  "name": "koltuk-bulucu",
+  "name": "biletbul",
   "compatibility_date": "2026-12-01",
-  "routes": [{ "pattern": "ebilet.sarman.tools", "custom_domain": true }],
+  "routes": [{ "pattern": "biletbul.sarman.tools", "custom_domain": true }],
   "assets": {
     "directory": "./public"
   }
