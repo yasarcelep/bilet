@@ -58,7 +58,7 @@ Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık o
 
 ## Kullanım
 
-1. ebilet'te yolculuğunu her zamanki gibi ara, ör. Ankara Gar → İstanbul(Söğütlüçeşme). Panel o günün **bütün hızlı trenlerine** bakar; saat seçmen gerekmez. Dolu trenler için önce çok trenin durduğu ana duraklara (Eskişehir gibi), sonra küçük duraklara bakar. Aynı yolu en hızlı trenin 1,5 katı ya da daha uzun sürede giden yavaş trenler aranmaz; istersen Ayarlar'dan açarsın.
+1. ebilet'te yolculuğunu her zamanki gibi ara, ör. Ankara Gar → İstanbul(Söğütlüçeşme). Panel o günün **bütün hızlı trenlerine** bakar; saat seçmen gerekmez. Dolu trenler için önce çok trenin durduğu ana duraklara (Eskişehir gibi), sonra küçük duraklara bakar. Yavaş trenler aranmaz: o gün YHT varken ekspres ve bölgesel trenler (ebilet'in verdiği tren türüne göre), bir de aynı yolu en hızlı trenin 1,5 katı ya da daha uzun sürede gidenler; istersen Ayarlar'dan açarsın.
 2. Paneldeki kutu sıradaki ara parçayı gösterir, forma yazar ve ebilet'in Ara düğmesini öne çıkarır (sayfanın geri kalanı kararır). **Enter tuşuna bas.** Sonuç kendiliğinden okunur, sıradaki arama gelir.
 3. Aramalar sürerken panel yalnız sıradaki adımı gösterir. **Duraklat** ile istediğin an Rotalar, Seferler ve Geçmiş sekmelerine bakabilir, **Devam et** ile sürdürebilirsin.
 4. Belirli saatlerde gitmek istiyorsan **Kalkış saati → Aralık seç** ile en erken ve en geç kalkışı gir. Yalnız o aralıkta kalkan ilk biletler sayılır ve yalnız o trenler için arama yapılır; **Tüm gün** ile geri alınır. Aralığı daraltmak yeni arama gerektirmez, genişletince yeni kalkışların eksik parçaları sorulur.
@@ -84,7 +84,7 @@ Paneldeki ⚙ ile açılır. Ayarlar tarayıcıda saklanır.
 | En az aktarma süresi | 10 dk | Başka trene geçerken gereken en kısa süre |
 | En çok bekleme | 240 dk | Bir istasyonda beklenebilecek en uzun süre |
 | Sıradaki aramayı forma yaz | açık | Her aramadan sonra formu otomatik doldurur |
-| Yavaş trenlere de bak | kapalı | Aynı yolu en hızlı trenin 1,5 katı ya da daha uzun sürede giden trenleri ve yalnız onların durduğu durakları da arar. Kapalıyken arama sayısı azalır |
+| Yavaş trenlere de bak | kapalı | YHT olmayan trenleri ve aynı yolu en hızlı trenin 1,5 katı ya da daha uzun sürede giden trenleri ve yalnız onların durduğu durakları da arar. Kapalıyken arama sayısı azalır |
 | Sesli bildirim | kapalı | Arama sonuçlarını cihazdaki Türkçe sesle okur ([ayrıntı](#erişilebilirlik)) |
 | Engelli koltuklarını da say | kapalı | Tekerlekli sandalye (DSB) koltuklarını da boş yer sayar. Bu koltuklar engelli yolcular ve refakatçileri içindir; bilet alırken belge istenebilir. Açıp kapatmak yeni arama gerektirmez |
 

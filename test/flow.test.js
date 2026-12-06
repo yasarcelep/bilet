@@ -36,6 +36,17 @@ describe('arama akışı ve takip', () => {
     assert.ok(asked.indexOf('ANK>ESK') > asked.indexOf('ANK>POL'), `asked ${asked.join(', ')}`);
   });
 
+  it('YHT varken ekspres (AH) tren hızlı gitse de yavaş sayılır; yalnız YHT değilken sayılmaz', async () => {
+    server.scenario.types = { 210566: 'AH' };
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'IST');
+    assert.deepEqual([...win.__bilet.store.journey.slow], [210566]);
+    server.scenario.types = Object.fromEntries(Object.keys(server.scenario.trains).map((id) => [id, 'AH']));
+    const win2 = await H.openPage(server);
+    await H.search(win2, server, 'ANK', 'IST');
+    assert.deepEqual([...win2.__bilet.store.journey.slow], []);
+  });
+
   it('yavaş trenler ve yalnız onların durduğu duraklar aranmaz; ayardan açılır', async () => {
     // the 21:00 is a slow train (three times as long) and the only one stopping at Eryaman
     server.scenario.slow['210566'] = 3;

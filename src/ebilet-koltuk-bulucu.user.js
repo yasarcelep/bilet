@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.14.0
+// @version      0.15.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -419,12 +419,19 @@
       j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name, at: s.dep != null ? s.dep : s.arr }));
       j.deps[t.id] = depOf(t);
     }
-    j.slow = slowOf(ls.trains.map((t) => ({ id: t.id, dur: arrOf(t) - depOf(t) })));
+    j.slow = [...new Set([...byType(ls.trains), ...slowOf(ls.trains.map((t) => ({ id: t.id, dur: arrOf(t) - depOf(t) })))])];
     store.journey = j;
     Object.assign(ui, { live: true, paused: false, rangeEdit: null, tab: null, fill: null, fillMsg: '', lastFilledKey: null });
   }
 
-  // Slow trains: those that take slowFactor times the fastest one or longer on
+  // ebilet gives each train a type: "YHT" for the high-speed ones, "AH" (anahat)
+  // and others for the rest. When a YHT runs the trip, the others are slow.
+  function byType(trains) {
+    if (!trains.some((t) => t.type === 'YHT')) return [];
+    return trains.filter((t) => t.type && t.type !== 'YHT').map((t) => t.id);
+  }
+
+  // Slow trains, also: those that take slowFactor times the fastest one or longer on
   // the same stretch (a regional train next to the YHT). They add their own small
   // stops and many searches, so they are left out unless the setting asks.
   function slowOf(list) {
@@ -1496,7 +1503,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     };
     check('autoFill', 'Sıradaki aramayı forma yaz', 'Her aramadan sonra formu otomatik doldurur');
     check('slowTrains', 'Yavaş trenlere de bak',
-      'Kapalıyken yalnız hızlı trenler (YHT gibi) ve onların durakları aranır. Aynı yolu en hızlı trenin 1,5 katı ya da daha uzun sürede gidenler yavaş sayılır',
+      'Kapalıyken yalnız hızlı trenler ve onların durakları aranır. YHT varken ekspres ve bölgesel trenler, bir de aynı yolu en hızlı trenin 1,5 katı ya da daha uzun sürede gidenler yavaş sayılır',
       (on) => { render(); announce(on ? 'Yavaş trenler de aranıyor.' : 'Yavaş trenler aranmıyor.'); });
     check('includeDisabled', 'Engelli koltuklarını da say',
       'Tekerlekli sandalye (DSB) koltuklarını da boş yer sayar. Bu koltuklar engelli yolcular ve refakatçileri içindir; bilet alırken belge istenebilir',
@@ -1527,5 +1534,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.14.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.15.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

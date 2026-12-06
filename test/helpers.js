@@ -78,6 +78,7 @@ function makeTrain(sc, id, from, to, date) {
   return {
     id: Number(id) + (day === 7 ? 1 : 0),
     number: String(81000 + (Number(id) % 1000)),
+    type: (sc.types || {})[id] || 'YHT',
     segments,
     cabinClassAvailabilities: [dsb],
     availableFareInfo: [{
