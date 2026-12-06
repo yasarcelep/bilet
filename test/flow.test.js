@@ -32,6 +32,20 @@ describe('arama akışı ve takip', () => {
     assert.match(H.text(win, '.next'), /Tüm aramalar tamam · 4/);
   });
 
+  it('2 kişilik aramada her parçada en az 2 koltuk arar', async () => {
+    server.scenario.seats['210116|POL>IST'] = [1, 380];   // one seat on the 18:05's second piece
+    server.scenario.seats['210462|POL>ESK'] = [2, 120];   // the 17:25 goes on with 3 tickets, 2 seats each
+    server.scenario.seats['210462|ESK>IST'] = [2, 160];
+    server.scenario.people = 2;
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'IST');
+    assert.match(H.text(win, 'header'), /6 Aralık · 2 kişi/);
+    const asked = await H.runAllSearches(win, server);
+    assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'POL>IST', 'POL>ESK', 'ESK>IST'], 'one seat Polatlı → İstanbul is not enough');
+    assert.ok(H.routes(win).every((r) => !/^18:05 → 22:35/.test(r.times)), 'the 18:05 has a single seat to İstanbul: not for two');
+    assert.ok(H.routes(win).some((r) => r.times.startsWith('17:25')));
+  });
+
   it('ortadaki durağa yer yoksa daha yakın durağa bakar; yer olmayan durağın devamını sormaz', async () => {
     const sc = server.scenario;
     for (const k of Object.keys(sc.seats)) if (k.includes('|ANK>POL')) delete sc.seats[k];

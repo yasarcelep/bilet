@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.16.1
+// @version      0.17.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -323,6 +323,11 @@
     return l.charAt(0).toLocaleUpperCase('tr-TR') + l.slice(1);
   }).join('');
 
+  // How many people the search is for: ebilet sends passengerTypeCounts.
+  const peopleOf = (body) => Math.max(1, (body.passengerTypeCounts || []).reduce((n, x) => n + (+x.count || 0), 0));
+  // Seats a piece needs: one per person of the journey.
+  const need = () => (J() && J().people) || 1;
+
   function onSearch(body, resp) {
     const route = (body.searchRoutes || [])[0];
     if (!route) return;
@@ -341,7 +346,7 @@
       const cur = Object.assign(availOf(t), { dep: depOf(t), arr: arrOf(t), ts: now });
       const was = seatsOf(prev), is = seatsOf(cur);
       if (prev && was.usable !== is.usable) changes.push({ dep: cur.dep, from: was.usable, to: is.usable });
-      if (is.usable > 0) free++;
+      if (is.usable >= peopleOf(body)) free++;
       store.pairs[k] = cur;
     }
     // trains we knew on this pair that are gone now: no seats left
@@ -360,7 +365,7 @@
     delete store.failed[searchedKey(a, b, day)];
     if (J() && J().day === day) J().ts = now;   // still in use: keep it past maxAgeMs
     save();
-    const ls = { a, b, day, trains };
+    const ls = { a, b, day, trains, people: peopleOf(body) };
     const j = liveJ();
     state.lastSearch = ls;
     ui.fillMsg = '';
@@ -413,7 +418,7 @@
   // those in the departure-time range kept from the same trip before.
   function startJourney(ls) {
     const old = sameJourney(ls) ? J() : null;
-    const j = { o: ls.a, d: ls.b, day: ls.day, range: (old && old.range) || null, again: (old && old.again) || [], trains: [], trainStops: {}, deps: {}, slow: [], ts: Date.now() };
+    const j = { o: ls.a, d: ls.b, day: ls.day, range: (old && old.range) || null, people: ls.people || 1, again: (old && old.again) || [], trains: [], trainStops: {}, deps: {}, slow: [], ts: Date.now() };
     for (const t of ls.trains) {
       j.trains.push(t.id);
       j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name, at: s.dep != null ? s.dep : s.arr }));
@@ -497,7 +502,7 @@
     }
     for (const [k, raw] of Object.entries(store.pairs)) {
       const p = seatsOf(raw);
-      if (!(p.usable > 0) || p.dep == null || p.arr == null) continue;
+      if (!(p.usable >= need()) || p.dep == null || p.arr == null) continue;
       const m = k.match(/^(\d+)\|(\d+)>(\d+)$/);
       if (!m) continue;
       const train = +m[1], a = +m[2], b = +m[3];
@@ -520,7 +525,7 @@
     const routes = [];
     const sameTrainDirect = (x, y) => {
       const p = seatsOf(store.pairs[pairKey(x.train, x.a, y.b)]);
-      return p && p.usable > 0;
+      return p && p.usable >= need();
     };
     const dfs = (st, arrT, last, legs) => {
       if (st === j.d) { routes.push(legs); return; }
@@ -613,7 +618,7 @@
     const j = J(), o = j.o, d = j.d;
     const asked = (a, b) => !!store.searched[searchedKey(a, b, j.day)];
     // seats count once the pair is searched (again): after a re-check old ones do not
-    const free = (t) => (a, b) => { const p = asked(a, b) && seatsOf(store.pairs[pairKey(t, a, b)]); return !!(p && p.usable > 0); };
+    const free = (t) => (a, b) => { const p = asked(a, b) && seatsOf(store.pairs[pairKey(t, a, b)]); return !!(p && p.usable >= need()); };
     const stops = new Map(useTrains().map((t) => [t, (j.trainStops[t] || []).map((s) => s.id)]));
     const trains = useTrains().filter((t) => inRange(j.deps[t], j.range) && stops.get(t).length > 1);
     const go = (a, b, left) => ({ next: { a, b }, left: Math.max(1, left) });
@@ -1185,7 +1190,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   function header(m) {
     const hd = h('header');
     const t = h('div', 't');
-    const sub = m.j ? `${title(nameOf(m.j.o))} → ${title(nameOf(m.j.d))} · ${fmtDay(m.j.day)}` : 'ebilet\'te yolculuğunu ara';
+    const sub = m.j ? `${title(nameOf(m.j.o))} → ${title(nameOf(m.j.d))} · ${fmtDay(m.j.day)}${m.j.people > 1 ? ` · ${m.j.people} kişi` : ''}` : 'ebilet\'te yolculuğunu ara';
     t.innerHTML = `<h2 tabindex="-1">bilet</h2><span>${esc(sub)}</span>`;
     hd.appendChild(t);
     const setLabel = ui.settings ? 'Ayarları kapat' : 'Ayarlar';
@@ -1549,5 +1554,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.16.1 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet] v0.17.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

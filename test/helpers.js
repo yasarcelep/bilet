@@ -234,7 +234,7 @@ function search(win, server, from, to, date = DAY_API) {
     x.onerror = () => reject(new Error('xhr failed'));
     x.send(JSON.stringify({
       searchRoutes: [{ departureStationId: ST[from].id, departureStationName: ST[from].name, arrivalStationId: ST[to].id, arrivalStationName: ST[to].name, departureDate: date }],
-      passengerTypeCounts: [{ id: 0, count: 1 }], searchReservation: false, searchType: 'DOMESTIC', blTrainTypes: ['TURISTIK_TREN'],
+      passengerTypeCounts: [{ id: 0, count: server.scenario.people || 1 }], searchReservation: false, searchType: 'DOMESTIC', blTrainTypes: ['TURISTIK_TREN'],
     }));
   });
 }
