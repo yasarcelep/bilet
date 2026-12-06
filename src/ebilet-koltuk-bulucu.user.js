@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         ebilet için Koltuk Bulucu (resmi değil)
+// @name         Bilet Bul: ebilet için koltuk bulucu (resmi değil)
 // @namespace    tcdd-split-seat
-// @version      0.9.0
+// @version      0.9.1
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı siz Enter ile başlatırsınız.
 // @homepageURL  https://github.com/yasarcelep/bilet-bul
 // @supportURL   https://github.com/yasarcelep/bilet-bul/issues
@@ -809,7 +809,7 @@ button{font:inherit}
   function draw(m) {
     if (ui.collapsed) { view.appendChild(pill(m)); return null; }
     const card = h('section', 'card');
-    card.setAttribute('aria-label', 'Koltuk Bulucu');
+    card.setAttribute('aria-label', 'Bilet Bul');
     card.appendChild(header(m));
     view.appendChild(card);
     if (ui.settings) {
@@ -855,15 +855,15 @@ button{font:inherit}
     const prices = m.routes.map((r) => r.price).filter((p) => p != null);
     const cheapest = prices.length ? ` · en ucuz ${fmtPrice(Math.min(...prices))}` : '';
     const sub = !m.j ? 'hazır' : m.routes.length ? `${m.routes.length} rota${cheapest}` : m.next ? 'aramalar sürüyor' : 'yer yok';
-    return button(`Koltuk Bulucu <small>${esc(sub)}</small>`, 'pill', () => { ui.collapsed = false; savePrefs(); render(); },
-      { 'aria-expanded': 'false', title: 'Koltuk Bulucu panelini aç (Alt+Shift+K)', 'data-k': 'pill' });
+    return button(`Bilet Bul <small>${esc(sub)}</small>`, 'pill', () => { ui.collapsed = false; savePrefs(); render(); },
+      { 'aria-expanded': 'false', title: 'Bilet Bul panelini aç (Alt+Shift+K)', 'data-k': 'pill' });
   }
 
   function header(m) {
     const hd = h('header');
     const t = h('div', 't');
     const sub = m.j ? `${title(nameOf(m.j.o))} → ${title(nameOf(m.j.d))} · ${fmtDay(m.j.day)}` : 'ebilet\'te yolculuğunu ara';
-    t.innerHTML = `<h2 tabindex="-1">Koltuk Bulucu</h2><span>${esc(sub)}</span>`;
+    t.innerHTML = `<h2 tabindex="-1">Bilet Bul</h2><span>${esc(sub)}</span>`;
     hd.appendChild(t);
     const setLabel = ui.settings ? 'Ayarları kapat' : 'Ayarlar';
     hd.appendChild(button(ui.settings ? '✕' : '⚙', 'icon', () => { ui.settings = !ui.settings; render(); },
@@ -1130,5 +1130,5 @@ button{font:inherit}
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[koltuk-bulucu] v0.9.0 yüklendi — siteye istek atmaz; her aramayı siz başlatırsınız. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet-bul] v0.9.1 yüklendi — siteye istek atmaz; her aramayı siz başlatırsınız. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

@@ -1,10 +1,10 @@
-# ebilet için Koltuk Bulucu
+# Bilet Bul
 
 [![test](https://github.com/yasarcelep/bilet-bul/actions/workflows/test.yml/badge.svg)](https://github.com/yasarcelep/bilet-bul/actions/workflows/test.yml)
 
 TCDD ebilet'te **dolu** görünen bir trende yine de yer bulmak için bir userscript.
 
-Bir tren Ankara → Bozüyük arasında dolu görünebilir, ama Ankara → Polatlı ve Polatlı → Bozüyük parçalarında boş koltuk olabilir. İki ayrı bilet alıp Polatlı'da koltuk değiştirerek ya da orada bekleyip sonraki trene geçerek gidebilirsin. Koltuk Bulucu bu parçaları senin yaptığın aramalardan toplar, gidilebilecek rotaları fiyatıyla sıralar.
+Bir tren Ankara → Bozüyük arasında dolu görünebilir, ama Ankara → Polatlı ve Polatlı → Bozüyük parçalarında boş koltuk olabilir. İki ayrı bilet alıp Polatlı'da koltuk değiştirerek ya da orada bekleyip sonraki trene geçerek gidebilirsin. Bilet Bul bu parçaları senin yaptığın aramalardan toplar, gidilebilecek rotaları fiyatıyla sıralar.
 
 > TCDD Taşımacılık ile bağlantısı yoktur. Gönüllü, resmi olmayan bir araçtır.
 

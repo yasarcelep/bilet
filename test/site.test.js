@@ -27,7 +27,7 @@ describe('tanıtım sayfası', () => {
 
   it('dili, başlığı, ana bölgesi ve atlama bağlantısı var', () => {
     assert.equal(doc.documentElement.lang, 'tr');
-    assert.match(doc.title, /Parçalı Koltuk/);
+    assert.match(doc.title, /Bilet Bul/);
     assert.ok(doc.querySelector('meta[name=description]').content);
     assert.equal(doc.querySelector('a.skip').getAttribute('href'), '#main');
     assert.ok(doc.querySelector('main#main'));

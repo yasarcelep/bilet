@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Parçalı Koltuk — ebilet'te dolu görünen trende yer bul</title>
+<title>Bilet Bul — ebilet'te dolu görünen trende yer bul</title>
 <meta name="description" content="ebilet'te uçtan uca dolu görünen seferler için ara istasyonlardaki boş koltukları birleştiren, resmi olmayan ücretsiz bir userscript.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="tr_TR">
-<meta property="og:site_name" content="Parçalı Koltuk">
-<meta property="og:title" content="Parçalı Koltuk — dolu görünen trende yer bul">
+<meta property="og:site_name" content="Bilet Bul">
+<meta property="og:title" content="Bilet Bul — dolu görünen trende yer bul">
 <meta property="og:description" content="ebilet'te Ankara → Bozüyük dolu mu? Ankara → Polatlı ve Polatlı → Bozüyük'te boş koltuk olabilir. Bu ücretsiz eklenti parçaları birleştirir, rotaları fiyatıyla sıralar.">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Parçalı Koltuk — dolu görünen trende yer bul">
+<meta name="twitter:title" content="Bilet Bul — dolu görünen trende yer bul">
 <meta name="twitter:description" content="ebilet'te dolu görünen seferler için ara istasyonlardaki boş koltukları birleştiren ücretsiz eklenti.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -101,7 +101,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 <a class="skip" href="#main">İçeriğe geç</a>
 <header class="band" style="padding-block:0">
   <nav class="wrap" aria-label="Site">
-    <div class="logo"><i aria-hidden="true"></i>Parçalı Koltuk</div>
+    <div class="logo"><i aria-hidden="true"></i>Bilet Bul</div>
     <a href="#kod">Kodu al</a>
   </nav>
 </header>
@@ -121,7 +121,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     </div>
     <figure class="stage" style="margin:0">
       <div class="panel" role="img" aria-label="Panel örneği. Yolculuk: Ankara Gar → Bozüyük YHT, 6 Aralık. Sıradaki arama Polatlı YHT → Bozüyük YHT, 2 arama kaldı. 18:30 hedefi için en ucuz rota 620 lira: 18:05'te Ankara Gar'dan binip 18:41'de Polatlı'da aynı trende koltuk değiştiriyor, 19:46'da Bozüyük'e varıyor. İkinci seçenek 625 lira: 17:50 treniyle Polatlı'ya gidip 15 dakika bekleyerek sonraki trene geçiyor.">
-        <div class="ph">Koltuk Bulucu <span id="pver"></span></div>
+        <div class="ph">Bilet Bul <span id="pver"></span></div>
         <div class="pb">
           <div class="dim">Yolculuk: <b style="color:#e8eef4">Ankara Gar → Bozüyük YHT</b> • 6 Aralık</div>
           <div class="next"><div>Sıradaki arama: <b>Polatlı YHT → Bozüyük YHT</b><br><span class="dim">2 arama kaldı</span></div><span class="chip">Formu doldur</span></div>
@@ -233,7 +233,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   const pos = [0, 32, 82, 100];
   const cards = [
     { h: 'Uçtan uca bilet', p: '18:30 kalkış, Ankara → Bozüyük', alt: 'Ankara\'dan Bozüyük\'e tek parça, Polatlı ve Eskişehir üzerinden. Dolu.', segs: [[0, 100, 'var(--red)']], badge: '<span class="badge no">Dolu</span>' },
-    { h: 'Parçalı Koltuk ile', p: 'Polatlı\'da aynı trende koltuk değiştir', alt: 'İki parça: Ankara → Polatlı ve Polatlı → Bozüyük. İkisinde de yer var.', segs: [[0, 32, 'var(--green)'], [32, 100, 'var(--green)']], badge: '<span class="badge yes">2 bilet • yer var</span>' },
+    { h: 'Bilet Bul ile', p: 'Polatlı\'da aynı trende koltuk değiştir', alt: 'İki parça: Ankara → Polatlı ve Polatlı → Bozüyük. İkisinde de yer var.', segs: [[0, 32, 'var(--green)'], [32, 100, 'var(--green)']], badge: '<span class="badge yes">2 bilet • yer var</span>' },
   ];
   document.getElementById('compare').innerHTML = cards.map((c) => {
     const segs = c.segs.map(([a, b, col]) => `<div class="s" style="left:calc(${a}% + ${a ? 9 : 0}px);width:calc(${b - a}% - ${a ? 9 : 0}px - ${b < 100 ? 9 : 0}px);background:${col}"></div>`).join('');
