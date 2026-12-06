@@ -226,10 +226,10 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 <script>
 {
   const stops = ['Ankara', 'Polatlı', 'Eskişehir', 'İstanbul'];
-  const pos = [0, 16, 34, 100];
+  const pos = [0, 26, 52, 100];
   const cards = [
     { h: 'ebilet\'in gösterdiği', p: '{{dep}} treni, Ankara → İstanbul', alt: 'Ankara\'dan İstanbul\'a tek parça, Polatlı ve Eskişehir üzerinden. Dolu.', segs: [[0, 100, 'var(--red)']], badge: '<span class="badge no">Dolu</span>' },
-    { h: 'Parça parça bakınca', p: 'Polatlı\'da aynı trende koltuk değiştir', alt: 'İki parça: Ankara → Polatlı ve Polatlı → İstanbul. İkisinde de yer var.', segs: [[0, 16, 'var(--green)'], [16, 100, 'var(--green)']], badge: '<span class="badge yes">{{tickets}} bilet · ikisinde de yer var</span>' },
+    { h: 'Parça parça bakınca', p: 'Polatlı\'da aynı trende koltuk değiştir', alt: 'İki parça: Ankara → Polatlı ve Polatlı → İstanbul. İkisinde de yer var.', segs: [[0, 26, 'var(--green)'], [26, 100, 'var(--green)']], badge: '<span class="badge yes">{{tickets}} bilet · ikisinde de yer var</span>' },
   ];
   document.getElementById('compare').innerHTML = cards.map((c) => {
     const segs = c.segs.map(([a, b, col]) => `<div class="s" style="left:calc(${a}% + ${a ? 9 : 0}px);width:calc(${b - a}% - ${a ? 9 : 0}px - ${b < 100 ? 9 : 0}px);background:${col}"></div>`).join('');
