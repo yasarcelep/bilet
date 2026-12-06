@@ -77,6 +77,7 @@ Paneldeki ⚙ ile açılır. Ayarlar tarayıcıda saklanır.
 | En çok bekleme | 240 dk | Bir istasyonda beklenebilecek en uzun süre |
 | Sıradaki aramayı forma yaz | açık | Her aramadan sonra formu otomatik doldurur |
 | Sesli bildirim | kapalı | Arama sonuçlarını cihazdaki Türkçe sesle okur ([ayrıntı](#erişilebilirlik)) |
+| Engelli koltuklarını da say | kapalı | Tekerlekli sandalye (DSB) koltuklarını da boş yer sayar. Bu koltuklar engelli yolcular ve refakatçileri içindir; bilet alırken belge istenebilir. Açıp kapatmak yeni arama gerektirmez |
 
 **Tüm verileri sil** yolculuğu, aramaları ve geçmişi temizler.
 
@@ -93,7 +94,7 @@ Tanıtım sayfasında da dil, atlama bağlantısı, görsellerin metin karşıl�
 
 ## Sınırlar
 
-- Tekerlekli sandalye (DSB) koltukları hesaba katılmaz.
+- Tekerlekli sandalye (DSB) koltukları varsayılan olarak hesaba katılmaz; [Ayarlar](#ayarlar)'dan açılabilir.
 - Bir rota en çok 4 biletten oluşur.
 - Fiyatlar ebilet'in arama sonucundaki en düşük fiyattır. Bilet alırken fiyat farklı çıkabilir.
 - Testler sahte bir sunucuyla çalışır, canlı siteyi kapsamaz. TCDD yanıt yapısını ya da arama formunu değiştirirse testler geçmeye devam eder ama script gerçek sitede bozulabilir. Böyle bir durumda [issue aç](https://github.com/yasarcelep/bilet-bul/issues).
@@ -112,7 +113,7 @@ Testler scripti değiştirmeden çalıştırır. Yerel bir sunucu ebilet'in `tra
 
 | Dosya | Kapsam |
 |---|---|
-| `capture.test.js` | Yanıtların yakalanması, DSB koltukları, fiyatlar, "sefer yok" (HTTP 400 / 604), hatalar, fetch |
+| `capture.test.js` | Yanıtların yakalanması, DSB koltukları ve ayarı, fiyatlar, "sefer yok" (HTTP 400 / 604), hatalar, fetch |
 | `routes.test.js` | Aynı trende koltuk değiştirme, aktarma ve bekleme, sıralama, ayarların etkisi, birden çok hedef |
 | `flow.test.js` | Arama sırası, siteye istek atmaması, Atla, yenileme sonrası kalıcılık, tekrar kontrol, değişiklik takibi, ilerleme sayacı |
 | `prefill.test.js` | Forma yazma, Ara'ya odaklanma ama basmama, sıradakine geçme, sıfırlanan formu yeniden doldurma |

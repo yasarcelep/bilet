@@ -1,6 +1,6 @@
 {
   "name": "ebilet-koltuk-bulucu",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "description": "Bilet Bul: ebilet için resmi olmayan koltuk bulucu userscript'i ve testleri",
   "scripts": {

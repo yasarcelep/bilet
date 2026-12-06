@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Bilet Bul: ebilet için koltuk bulucu (resmi değil)
 // @namespace    tcdd-split-seat
-// @version      0.9.1
+// @version      0.10.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı siz Enter ile başlatırsınız.
 // @homepageURL  https://github.com/yasarcelep/bilet-bul
 // @supportURL   https://github.com/yasarcelep/bilet-bul/issues
@@ -38,7 +38,8 @@
  * odaklar, sekmeler ok tuşlarıyla gezilir, arama sonuçları duyurulur. Ayarlardan
  * "Sesli bildirim" açılırsa sonuçlar tarayıcının yerel Türkçe sesiyle okunur.
  *
- * Engelli (tekerlekli sandalye) koltukları hesaba katılmaz.
+ * Engelli (tekerlekli sandalye, DSB) koltukları varsayılan olarak hesaba katılmaz;
+ * engelli yolcular Ayarlar'dan açabilir.
  * Veriler bu tarayıcıda 6 saat saklanır (localStorage).
  */
 
@@ -61,6 +62,7 @@
     autoFill: true,       // her aramadan sonra sıradakini forma yaz
     staleMin: 20,         // bu kadar dakikadan eski koltuk bilgisi 'eski' sayılır
     speak: false,         // sonuçları yerel Türkçe sesle oku
+    includeDisabled: false, // engelli (DSB) koltuklarını da boş yer say
     debug: false,
   };
   const log = (...a) => CFG.debug && console.log('[tcdd-split]', ...a);
@@ -186,15 +188,25 @@
     }
     const per = {};
     let usable = 0, disabled = 0, price = null, cls = null;
+    const all = { usable: 0, price: null, cls: null };  // with wheelchair seats, for the setting
     for (const [name, b] of Object.entries(best)) {
-      if (isIgnored(b.cc)) { disabled += b.n; continue; }
-      usable += b.n;
+      const ignored = isIgnored(b.cc);
+      if (ignored) disabled += b.n;
+      else usable += b.n;
+      all.usable += b.n;
       if (b.n > 0) {
-        per[name] = b.n;
-        if (b.price != null && (price == null || b.price < price)) { price = b.price; cls = name; }
+        if (!ignored) per[name] = b.n;
+        if (b.price != null && !ignored && (price == null || b.price < price)) { price = b.price; cls = name; }
+        if (b.price != null && (all.price == null || b.price < all.price)) { all.price = b.price; all.cls = name; }
       }
     }
-    return { usable, disabled, per, price, cls };
+    return { usable, disabled, per, price, cls, all };
+  }
+
+  // A stored pair as the settings see it: with wheelchair seats counted if the
+  // user asked for that. Pairs stored before 0.10 have no .all and stay as they are.
+  function seatsOf(p) {
+    return p && CFG.includeDisabled && p.all ? Object.assign({}, p, p.all) : p;
   }
 
   function stopsOf(t) {
@@ -273,8 +285,9 @@
       const k = pairKey(t.id, a, b);
       const prev = store.pairs[k];
       const cur = Object.assign(availOf(t), { dep: depOf(t), arr: arrOf(t), ts: now });
-      if (prev && prev.usable !== cur.usable) changes.push({ dep: cur.dep, from: prev.usable, to: cur.usable });
-      if (cur.usable > 0) free++;
+      const was = seatsOf(prev), is = seatsOf(cur);
+      if (prev && was.usable !== is.usable) changes.push({ dep: cur.dep, from: was.usable, to: is.usable });
+      if (is.usable > 0) free++;
       store.pairs[k] = cur;
     }
     // trains we knew on this pair that are gone now: no seats left
@@ -283,8 +296,9 @@
       const m = k.match(/^(\d+)\|(\d+)>(\d+)$/);
       if (!m || +m[2] !== a || +m[3] !== b || seen.has(m[1]) || p.ts >= now) continue;
       if (dayOf2(p.dep) !== day) continue;
-      if (p.usable > 0) changes.push({ dep: p.dep, from: p.usable, to: 0 });
-      store.pairs[k] = Object.assign({}, p, { usable: 0, per: {}, price: null, ts: now, gone: true });
+      const was = seatsOf(p);
+      if (was.usable > 0) changes.push({ dep: p.dep, from: was.usable, to: 0 });
+      store.pairs[k] = Object.assign({}, p, { usable: 0, per: {}, price: null, all: { usable: 0, price: null, cls: null }, ts: now, gone: true });
     }
     addLog({ a, b, day, kind: trains.length ? 'ok' : 'empty', n: trains.length, free, changes });
     store.searched[searchedKey(a, b, day)] = now;
@@ -374,7 +388,8 @@
   function buildEdges(stations) {
     const idx = new Map(stations.map((s, i) => [s, i]));
     const from = new Map();
-    for (const [k, p] of Object.entries(store.pairs)) {
+    for (const [k, raw] of Object.entries(store.pairs)) {
+      const p = seatsOf(raw);
       if (!(p.usable > 0) || p.dep == null || p.arr == null) continue;
       const m = k.match(/^(\d+)\|(\d+)>(\d+)$/);
       if (!m) continue;
@@ -410,7 +425,7 @@
     const routes = [];
     const reached = new Set([j.o]);
     const sameTrainDirect = (x, y) => {
-      const p = store.pairs[pairKey(x.train, x.a, y.b)];
+      const p = seatsOf(store.pairs[pairKey(x.train, x.a, y.b)]);
       return p && p.usable > 0;
     };
     const dfs = (st, arrT, last, legs) => {
@@ -604,7 +619,7 @@
    *  touch it. Layout: header • next-step card • tabs (Rotalar /        *
    *  Seferler / Geçmiş) • scrollable body. Collapses to a summary pill. *
    * ------------------------------------------------------------------ */
-  const SETTINGS_KEYS = ['windowMin', 'minTransferMin', 'maxWaitMin', 'autoFill', 'speak'];
+  const SETTINGS_KEYS = ['windowMin', 'minTransferMin', 'maxWaitMin', 'autoFill', 'speak', 'includeDisabled'];
   store.settings = store.settings || {};
   for (const k of SETTINGS_KEYS) if (k in store.settings) CFG[k] = store.settings[k];
   const prefs = (() => { try { return JSON.parse(localStorage.getItem(CFG.storeKey + '.ui')) || {}; } catch (e) { return {}; } })();
@@ -1003,7 +1018,7 @@ button{font:inherit}
     }
     const ticks = new Set(J() ? J().ticks : []);
     for (const t of ls.trains.slice().sort((x, y) => (depOf(x) || 0) - (depOf(y) || 0))) {
-      const p = store.pairs[pairKey(t.id, ls.a, ls.b)] || {};
+      const p = seatsOf(store.pairs[pairKey(t.id, ls.a, ls.b)]) || {};
       const on = ticks.has(t.id);
       const can = tickable && !wrongDay;
       const row = h('div', 'row' + (on ? ' on' : '') + (can ? '' : ' static'));
@@ -1030,7 +1045,7 @@ button{font:inherit}
         const a = h('div', 'acts');
         a.style.marginTop = '8px';
         a.appendChild(button('Dolu olanların hepsini seç', 'btn', () => {
-          for (const t of untick) { const p = store.pairs[pairKey(t.id, ls.a, ls.b)] || {}; if (!(p.usable > 0)) addTick(t); }
+          for (const t of untick) { const p = seatsOf(store.pairs[pairKey(t.id, ls.a, ls.b)]) || {}; if (!(p.usable > 0)) addTick(t); }
           save(); render();
         }));
         v.appendChild(a);
@@ -1105,6 +1120,9 @@ button{font:inherit}
       v.appendChild(l);
     };
     check('autoFill', 'Sıradaki aramayı forma yaz', 'Her aramadan sonra formu otomatik doldurur');
+    check('includeDisabled', 'Engelli koltuklarını da say',
+      'Tekerlekli sandalye (DSB) koltuklarını da boş yer sayar. Bu koltuklar engelli yolcular ve refakatçileri içindir; bilet alırken belge istenebilir',
+      (on) => announce(on ? 'Engelli koltukları artık sayılıyor.' : 'Engelli koltukları artık sayılmıyor.'));
     const voice = trVoice();
     check('speak', 'Sesli bildirim', 'Arama sonuçlarını, açılan yerleri ve hataları Türkçe sesle okur',
       (on) => { if (on) say('Sesli bildirim açık.'); });
@@ -1130,5 +1148,5 @@ button{font:inherit}
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet-bul] v0.9.1 yüklendi — siteye istek atmaz; her aramayı siz başlatırsınız. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet-bul] v0.10.0 yüklendi — siteye istek atmaz; her aramayı siz başlatırsınız. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

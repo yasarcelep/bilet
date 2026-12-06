@@ -28,6 +28,37 @@ describe('yakalama ve ayrıştırma', () => {
     for (const r of H.all(win, '.row')) assert.match(H.textOf(r), /dolu$/);
   });
 
+  it('ayar açılınca engelli (DSB) koltuklarını da sayar, kapanınca geri alır', async () => {
+    const setDsb = (win, on) => {
+      H.clickText(win, 'header .icon', '⚙');
+      const cb = H.all(win, '.set label').find((l) => /Engelli koltuklarını da say/.test(H.textOf(l))).querySelector('input');
+      assert.equal(cb.checked, !on, 'starts in the other state');
+      cb.click();
+      H.clickText(win, '.btn', 'Bitti');
+    };
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'BOZ'); // every train: 0 economy, 2 wheelchair at ₺99
+    H.tick(win, '18:30');
+    setDsb(win, true);
+    H.openTab(win, 'Seferler');
+    for (const r of H.all(win, '.row')) assert.match(H.textOf(r), /2 boş · ₺99$/, 'no new search needed');
+    H.openTab(win, 'Rotalar');
+    assert.match(H.text(win, '[role=tabpanel]'), /Tekerlekli Sandalye ₺99/i, 'the route names the class');
+    // survives a reload, and turning it off restores the old counts
+    const again = await H.openPage(server, { storage: H.snapshotStorage(win) });
+    assert.ok(H.routes(again).some((r) => r.price === '₺99'), 'still counted after reload');
+    setDsb(again, false);
+    assert.deepEqual(H.routes(again), [], 'off again: no seats, no routes');
+  });
+
+  it('engelli koltuğu ayarı kapalıyken eski davranış: hiçbir rota DSB kullanmaz', async () => {
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'BOZ');
+    H.tick(win, '18:30');
+    await H.runAllSearches(win, server);
+    assert.doesNotMatch(H.text(win), /Tekerlekli/i);
+  });
+
   it('boş yer sayısını ve en ucuz satılabilir sınıfın fiyatını gösterir', async () => {
     server.scenario.business['210462|ANK>POL'] = [2, 400];
     const win = await H.openPage(server);
