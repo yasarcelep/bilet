@@ -36,8 +36,8 @@ describe('tanıtım sayfası', () => {
     assert.equal(doc.querySelector('h1') != null, true);
     for (const k of ['og:title', 'og:description', 'og:type', 'og:locale']) assert.ok(doc.querySelector(`meta[property="${k}"]`)?.content, k);
     assert.equal(doc.querySelector('meta[name="twitter:card"]').content, 'summary');
-    assert.equal(doc.querySelector('meta[property="og:url"]').content, 'https://ebilet.sarman.tools/');
-    assert.equal(doc.querySelector('link[rel=canonical]').href, 'https://ebilet.sarman.tools/');
+    assert.equal(doc.querySelector('meta[property="og:url"]').content, 'https://bilet.sarman.tools/');
+    assert.equal(doc.querySelector('link[rel=canonical]').href, 'https://bilet.sarman.tools/');
     assert.doesNotMatch(doc.documentElement.outerHTML, /VOICE|claude:/, 'no leftovers from the design tool');
   });
 
@@ -134,8 +134,8 @@ describe('tanıtım sayfası', () => {
   it('altbilgide lisans ve kaynak kodu bağlantısı var', () => {
     const links = [...doc.querySelectorAll('footer a')].map((a) => [a.textContent, a.href]);
     assert.deepEqual(links, [
-      ['GPL-3.0', 'https://github.com/yasarcelep/bilet-bul/blob/main/LICENSE'],
-      ['github.com/yasarcelep/bilet-bul', 'https://github.com/yasarcelep/bilet-bul'],
+      ['GPL-3.0', 'https://github.com/yasarcelep/bilet/blob/main/LICENSE'],
+      ['github.com/yasarcelep/bilet', 'https://github.com/yasarcelep/bilet'],
     ]);
   });
 

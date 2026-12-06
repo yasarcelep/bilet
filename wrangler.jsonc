@@ -5,7 +5,11 @@
 {
   "name": "bilet",
   "compatibility_date": "2026-12-01",
-  "routes": [{ "pattern": "bilet.sarman.tools", "custom_domain": true }],
+  "routes": [
+    { "pattern": "bilet.sarman.tools", "custom_domain": true },
+    { "pattern": "ebilet.sarman.tools", "custom_domain": true },
+    { "pattern": "biletbul.sarman.tools", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./public"
   }

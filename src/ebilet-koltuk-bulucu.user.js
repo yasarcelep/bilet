@@ -3,10 +3,10 @@
 // @namespace    tcdd-split-seat
 // @version      0.13.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
-// @homepageURL  https://github.com/yasarcelep/bilet-bul
-// @supportURL   https://github.com/yasarcelep/bilet-bul/issues
-// @downloadURL  https://raw.githubusercontent.com/yasarcelep/bilet-bul/main/src/ebilet-koltuk-bulucu.user.js
-// @updateURL    https://raw.githubusercontent.com/yasarcelep/bilet-bul/main/src/ebilet-koltuk-bulucu.user.js
+// @homepageURL  https://github.com/yasarcelep/bilet
+// @supportURL   https://github.com/yasarcelep/bilet/issues
+// @downloadURL  https://raw.githubusercontent.com/yasarcelep/bilet/main/src/ebilet-koltuk-bulucu.user.js
+// @updateURL    https://raw.githubusercontent.com/yasarcelep/bilet/main/src/ebilet-koltuk-bulucu.user.js
 // @match        https://ebilet.tcddtasimacilik.gov.tr/*
 // @run-at       document-start
 // @sandbox      raw

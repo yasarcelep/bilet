@@ -1,6 +1,6 @@
 # Bilet Bul
 
-[![test](https://github.com/yasarcelep/bilet/actions/workflows/test.yml/badge.svg)](https://github.com/yasarcelep/bilet-bul/actions/workflows/test.yml)
+[![test](https://github.com/yasarcelep/bilet/actions/workflows/test.yml/badge.svg)](https://github.com/yasarcelep/bilet/actions/workflows/test.yml)
 
 TCDD ebilet'te **dolu** görünen bir trende yine de yer bulmak için bir userscript.
 
@@ -49,7 +49,7 @@ ebilet her açıldığında kendiliğinden çalışsın istersen:
 
 1. Tarayıcına [Tampermonkey](https://www.tampermonkey.net/) eklentisini kur.
 2. Chrome'da `chrome://extensions` → Tampermonkey → Ayrıntılar → **Allow User Scripts**'i aç.
-3. [Scripti kur](https://raw.githubusercontent.com/yasarcelep/bilet-bul/main/src/ebilet-koltuk-bulucu.user.js) bağlantısını aç. Tampermonkey kurulum ekranını gösterir, **Yükle**'ye bas. Güncellemeler aynı adresten gelir.
+3. [Scripti kur](https://raw.githubusercontent.com/yasarcelep/bilet/main/src/ebilet-koltuk-bulucu.user.js) bağlantısını aç. Tampermonkey kurulum ekranını gösterir, **Yükle**'ye bas. Güncellemeler aynı adresten gelir.
 4. [ebilet](https://ebilet.tcddtasimacilik.gov.tr/)'i yeni sekmede aç.
 
 Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et.
@@ -96,14 +96,14 @@ Panel klavyeyle, ekran okuyucuyla ve sesle kullanılabilir.
 - **Sesli bildirim.** Ayarlardan açılırsa aynı duyurular tarayıcının konuşma sentezi ile okunur. Yalnızca cihazda çalışan (`localService`) bir Türkçe ses kullanılır; metin hiçbir sunucuya gitmez. Böyle bir ses yoksa ayarlarda bunu söyler ve konuşmaz.
 - **Sesle kontrol.** Düğmelerin erişilebilir adı ekranda yazanı içerir. macOS Sesle Denetim, Windows Sesli Erişim ya da Android Voice Access ile "Formu doldur'a tıkla" gibi komutlar çalışır. Script kendi ses tanıması yapmaz: tarayıcıların konuşma tanıma API'si sesi bir sunucuya gönderiyor.
 
-Tanıtım sayfasında da dil, atlama bağlantısı, görsellerin metin karşılıkları ve klavyeyle çalışan sekmeler var. Testler bunları jsdom'da doğrular; gerçek bir ekran okuyucuyla (NVDA, VoiceOver) henüz denenmedi. Sorun görürsen [issue aç](https://github.com/yasarcelep/bilet-bul/issues).
+Tanıtım sayfasında da dil, atlama bağlantısı, görsellerin metin karşılıkları ve klavyeyle çalışan sekmeler var. Testler bunları jsdom'da doğrular; gerçek bir ekran okuyucuyla (NVDA, VoiceOver) henüz denenmedi. Sorun görürsen [issue aç](https://github.com/yasarcelep/bilet/issues).
 
 ## Sınırlar
 
 - Tekerlekli sandalye (DSB) koltukları varsayılan olarak hesaba katılmaz; [Ayarlar](#ayarlar)'dan açılabilir.
 - Bir rota en çok 4 biletten oluşur.
 - Fiyatlar ebilet'in arama sonucundaki en düşük fiyattır. Bilet alırken fiyat farklı çıkabilir.
-- Testler sahte bir sunucuyla çalışır, canlı siteyi kapsamaz. TCDD yanıt yapısını ya da arama formunu değiştirirse testler geçmeye devam eder ama script gerçek sitede bozulabilir. Böyle bir durumda [issue aç](https://github.com/yasarcelep/bilet-bul/issues).
+- Testler sahte bir sunucuyla çalışır, canlı siteyi kapsamaz. TCDD yanıt yapısını ya da arama formunu değiştirirse testler geçmeye devam eder ama script gerçek sitede bozulabilir. Böyle bir durumda [issue aç](https://github.com/yasarcelep/bilet/issues).
 
 ## Geliştirme
 
@@ -135,7 +135,7 @@ Scripti değiştirdiğinde:
 
 ### Yayın
 
-Site [ebilet.sarman.tools](https://ebilet.sarman.tools/) adresinde, Cloudflare'de statik dosya sunan bir Worker olarak çalışır ([`wrangler.jsonc`](wrangler.jsonc)). Cloudflare tarafında elle bir şey kurulmaz ve derlenmez: main'e her push'ta [`deploy.yml`](.github/workflows/deploy.yml) testleri çalıştırır, `public/`'i derler, artifact olarak saklar ve `wrangler deploy` ile yayınlar.
+Site [bilet.sarman.tools](https://bilet.sarman.tools/) adresinde (ebilet.sarman.tools ve biletbul.sarman.tools da aynı sayfayı açar), Cloudflare'de statik dosya sunan bir Worker olarak çalışır ([`wrangler.jsonc`](wrangler.jsonc)). Cloudflare tarafında elle bir şey kurulmaz ve derlenmez: main'e her push'ta [`deploy.yml`](.github/workflows/deploy.yml) testleri çalıştırır, `public/`'i derler, artifact olarak saklar ve `wrangler deploy` ile yayınlar.
 
 Bunun için repoda iki secret gerekir (Settings → Secrets and variables → Actions):
 
