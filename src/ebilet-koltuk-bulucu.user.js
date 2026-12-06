@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.21.0
+// @version      0.22.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
-// @downloadURL  https://raw.githubusercontent.com/yasarcelep/bilet/main/src/ebilet-koltuk-bulucu.user.js
-// @updateURL    https://raw.githubusercontent.com/yasarcelep/bilet/main/src/ebilet-koltuk-bulucu.user.js
+// @downloadURL  https://bilet.sarman.tools/ebilet-koltuk-bulucu.user.js
+// @updateURL    https://bilet.sarman.tools/ebilet-koltuk-bulucu.meta.js
 // @match        https://ebilet.tcddtasimacilik.gov.tr/*
 // @run-at       document-start
 // @sandbox      raw
@@ -51,6 +51,7 @@
   'use strict';
   if (window.__biletLoaded) return;
   window.__biletLoaded = true;
+  const VERSION = '0.22.0';   // the same as @version above; npm test checks it
 
   const CFG = {
     searchMatch: /\/train-availability(\?|$)/i,
@@ -1619,6 +1620,8 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
       v.appendChild(h('div', 'note', 'Bu tarayıcıda cihazda çalışan bir Türkçe ses bulunamadı; sesli bildirim sessiz kalır. ' +
         'Ekran okuyucu kullanıyorsan duyurular yine okunur. Türkçe sesi işletim sisteminin dil ayarlarından ekleyebilirsin.'));
     }
+    v.appendChild(h('div', 'note', `Sürüm ${VERSION}. Tampermonkey kullanıyorsan yeni sürümü hemen almak için: ` +
+      'Tampermonkey simgesi → Kullanıcı betiği güncellemelerini kontrol et, sonra sayfayı yenile.'));
     const a = h('div', 'acts');
     a.style.marginTop = '14px';
     a.appendChild(button('Bitti', 'btn primary', () => { ui.settings = false; render(); }));
@@ -1638,5 +1641,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet] v0.21.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info(`%c[bilet] v${VERSION} yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.`, 'color:#e30a17');
 })();

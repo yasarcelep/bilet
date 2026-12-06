@@ -6,6 +6,9 @@
 <title>bilet — ebilet'te dolu görünen trende yer bul</title>
 <meta name="description" content="ebilet'te uçtan uca dolu görünen seferler için ara istasyonlardaki boş koltukları birleştiren, resmi olmayan ücretsiz bir userscript.">
 <link rel="canonical" href="https://bilet.sarman.tools/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM'ler için özet">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "bilet", "alternateName": "ebilet koltuk bulucu", "url": "https://bilet.sarman.tools/", "downloadUrl": "https://bilet.sarman.tools/ebilet-koltuk-bulucu.user.js", "applicationCategory": "TravelApplication", "operatingSystem": "Web tarayıcı (Chrome, Firefox, Safari, Edge)", "inLanguage": "tr", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TRY"}, "license": "https://www.gnu.org/licenses/gpl-3.0.html", "codeRepository": "https://github.com/yasarcelep/bilet", "description": "TCDD ebilet'te dolu görünen trenlerde ara istasyon parçalarındaki boş koltukları birleştirip gidilebilecek rotaları fiyatıyla sıralayan ücretsiz userscript. TCDD ile bağlantısı yoktur.", "softwareVersion": "{{version}}"}</script>
 <meta property="og:url" content="https://bilet.sarman.tools/">
@@ -64,9 +67,9 @@ h2{font-weight:750;font-size:clamp(28px,3.4vw,38px);line-height:1.08;letter-spac
 .compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .compare.hero-rail{grid-template-columns:minmax(0,1fr)}
 .cmp{border:1px solid var(--line);border-radius:20px;padding:22px}
-.cmp h3{margin:0 0 4px;font-size:17px}
+.cmp h2{margin:0 0 4px;font-size:17px;font-weight:700;line-height:1.3;letter-spacing:0}
 .cmp p{margin:0 0 18px;color:var(--muted);font-size:15px}
-.cmp h3.then{margin-top:22px}
+.cmp h2.then{margin-top:22px}
 .rail{position:relative;height:84px;margin:8px 8px 4px}.rail.swap{height:110px}
 .rail::before{content:"";position:absolute;left:0;right:0;top:41px;height:2px;background:var(--line)}
 .rail .s{position:absolute;top:38px;height:8px;border-radius:4px}
@@ -173,12 +176,12 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     </div>
     <div id="p-tm" role="tabpanel" aria-labelledby="t-tm" hidden>
       <ol class="steps">
-        <li>Tarayıcına <b>Tampermonkey</b> eklentisini kur.</li>
-        <li><code class="k">chrome://extensions</code> → Tampermonkey → Ayrıntılar → <b>Allow User Scripts</b>'i aç.</li>
+        <li>Tarayıcına <a href="https://www.tampermonkey.net/" rel="noopener">Tampermonkey</a> eklentisini kur.</li>
+        <li>Chrome, Edge ya da Brave'de: <code class="k">chrome://extensions</code> → Tampermonkey → Ayrıntılar → <b>Allow User Scripts</b>'i (Kullanıcı komut dosyalarına izin ver) aç. Bu seçenek yoksa sağ üstten <b>Geliştirici modu</b>'nu aç. Firefox'ta bu adım yok.</li>
         <li><a href="ebilet-koltuk-bulucu.user.js">Scripti kur</a> bağlantısına tıkla; Tampermonkey kurulum ekranını açar, <b>Yükle</b>'ye bas.</li>
         <li>ebilet'i yeni sekmede aç; panel kendiliğinden görünür.</li>
       </ol>
-      <p class="note">Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et. Yeni sürümler GitHub'dan kendiliğinden gelir.</p>
+      <p class="note">Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et. Yeni sürümler bu siteden kendiliğinden gelir; hemen almak için Tampermonkey simgesi → <b>Kullanıcı betiği güncellemelerini kontrol et</b>, sonra ebilet'i yenile. Çalışan sürümü panelin Ayarlar'ında görürsün. Listede eski "Bilet Bul" da varsa onu sil; ikisi açıkken iki panel çıkar.</p>
     </div>
   </div>
 </section>
@@ -246,9 +249,9 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     + (swap == null ? '' : `<span class="sw" style="left:${swap}%">⇄ koltuğunu değiştir</span>`)
     + `</div>`;
   document.getElementById('compare').innerHTML = `<div class="cmp">`
-    + `<h3>ebilet'in gösterdiği</h3><p>{{dep}} treni</p>`
+    + `<h2>ebilet'in gösterdiği</h2><p>{{dep}} treni</p>`
     + rail([[0, 100, false, 'Dolu']], [[0, 'Ankara'], [100, 'İstanbul']], null, 'Ankara → İstanbul: dolu.')
-    + `<h3 class="then">Parça parça bakınca</h3><p>Aynı tren, iki bilet</p>`
+    + `<h2 class="then">Parça parça bakınca</h2><p>Aynı tren, iki bilet</p>`
     + rail([[0, B, true, '1 koltuk boş'], [B, 100, true, '1 koltuk boş']], [[0, 'Ankara'], [B, 'Eskişehir'], [100, 'İstanbul']], B,
       "Ankara → Eskişehir: 1 koltuk boş. Eskişehir'de koltuğunu değiştir. Eskişehir → İstanbul: 1 koltuk boş.")
     + `</div>`;

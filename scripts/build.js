@@ -44,6 +44,13 @@ function render(html, script, sample) {
     .replace(SAMPLE, () => `<div inert><template shadowrootmode="open">${sample.html}</template></div>`);
 }
 
+/** The ==UserScript== block of a script, for its .meta.js. */
+function metaOf(script) {
+  const m = script.match(/^\/\/ ==UserScript==[\s\S]*?^\/\/ ==\/UserScript==\n/m);
+  if (!m) throw new Error('src: no ==UserScript== block');
+  return m[0];
+}
+
 async function build(out = OUT) {
   const script = fs.readFileSync(SRC, 'utf8');
   const sample = await panelSample();
@@ -51,7 +58,9 @@ async function build(out = OUT) {
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'index.html'), render(fs.readFileSync(PAGE, 'utf8'), script, sample));
   fs.copyFileSync(SRC, path.join(out, path.basename(SRC)));
-  // llms.txt, robots.txt, sitemap.xml: served as they are.
+  // Tampermonkey checks @updateURL for a newer @version: the header alone is enough.
+  fs.writeFileSync(path.join(out, path.basename(SRC).replace(/\.user\.js$/, '.meta.js')), metaOf(script));
+  // llms.txt, robots.txt, sitemap.xml, the icons: served as they are.
   for (const f of fs.readdirSync(path.dirname(PAGE))) {
     if (f !== path.basename(PAGE)) fs.copyFileSync(path.join(path.dirname(PAGE), f), path.join(out, f));
   }
@@ -60,4 +69,4 @@ async function build(out = OUT) {
 
 if (require.main === module) build().then((out) => console.log('yazıldı:', path.relative(ROOT, out)), (e) => { console.error(e); process.exit(1); });
 
-module.exports = { render, build, SRC, PAGE, PREVIEW };
+module.exports = { render, build, metaOf, SRC, PAGE, PREVIEW };

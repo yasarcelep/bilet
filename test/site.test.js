@@ -176,6 +176,29 @@ describe('tanıtım sayfası', () => {
     assert.equal(msg.querySelector('a').getAttribute('href'), 'ebilet-koltuk-bulucu.user.js');
   });
 
+  it('Tampermonkey güncellemeleri siteden: .meta.js yalnız başlık, sürüm kodla aynı', () => {
+    const src = fs.readFileSync(SRC, 'utf8');
+    const meta = fs.readFileSync(path.join(out, 'ebilet-koltuk-bulucu.meta.js'), 'utf8');
+    assert.match(meta, /^\/\/ ==UserScript==\n[\s\S]*\/\/ ==\/UserScript==\n$/);
+    assert.ok(src.startsWith(meta));
+    assert.match(meta, /@updateURL\s+https:\/\/bilet\.sarman\.tools\/ebilet-koltuk-bulucu\.meta\.js\n/);
+    assert.match(meta, /@downloadURL\s+https:\/\/bilet\.sarman\.tools\/ebilet-koltuk-bulucu\.user\.js\n/);
+    assert.equal(src.match(/const VERSION = '([^']+)'/)[1], src.match(/@version\s+(\S+)/)[1], 'VERSION and @version agree');
+  });
+
+  it('favicon var; başlıklar seviye atlamaz', () => {
+    for (const l of doc.querySelectorAll('link[rel=icon], link[rel=apple-touch-icon]')) {
+      assert.ok(fs.existsSync(path.join(out, l.getAttribute('href'))), l.getAttribute('href'));
+    }
+    assert.ok(fs.existsSync(path.join(out, 'favicon.ico')), 'browsers ask for /favicon.ico');
+    let prev = 1;
+    for (const hd of doc.querySelectorAll('main h1, main h2, main h3, main h4, h1, h2, h3, h4')) {
+      const n = +hd.tagName[1];
+      assert.ok(n <= prev + 1, `${hd.tagName} "${hd.textContent}" after h${prev}`);
+      prev = n;
+    }
+  });
+
   it('LLM\'ler ve arama motorları için: llms.txt, robots.txt, sitemap, yapılandırılmış veri', () => {
     const src = fs.readFileSync(SRC, 'utf8');
     const llms = fs.readFileSync(path.join(out, 'llms.txt'), 'utf8');

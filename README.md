@@ -50,8 +50,8 @@ Chrome ilk seferde yapıştırmayı engellerse konsola `allow pasting` yaz (yap�
 ebilet her açıldığında kendiliğinden çalışsın istersen:
 
 1. Tarayıcına [Tampermonkey](https://www.tampermonkey.net/) eklentisini kur.
-2. Chrome'da `chrome://extensions` → Tampermonkey → Ayrıntılar → **Allow User Scripts**'i aç.
-3. [Scripti kur](https://raw.githubusercontent.com/yasarcelep/bilet/main/src/ebilet-koltuk-bulucu.user.js) bağlantısını aç. Tampermonkey kurulum ekranını gösterir, **Yükle**'ye bas. Güncellemeler aynı adresten gelir.
+2. Chrome, Edge ya da Brave'de `chrome://extensions` → Tampermonkey → Ayrıntılar → **Allow User Scripts**'i aç; bu seçenek yoksa **Geliştirici modu**'nu aç. Firefox'ta bu adım yok.
+3. [Scripti kur](https://bilet.sarman.tools/ebilet-koltuk-bulucu.user.js) bağlantısını aç. Tampermonkey kurulum ekranını gösterir, **Yükle**'ye bas. Güncellemeler aynı siteden gelir: Tampermonkey yalnız küçük `ebilet-koltuk-bulucu.meta.js` dosyasına bakar, sürüm yeniyse scripti indirir. Hemen almak için Tampermonkey simgesi → **Kullanıcı betiği güncellemelerini kontrol et**. Çalışan sürüm panelin Ayarlar'ında yazar.
 4. [ebilet](https://ebilet.tcddtasimacilik.gov.tr/)'i yeni sekmede aç.
 
 Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et. Listede hem eski "Bilet Bul" hem yeni "bilet" scripti görünürse "Bilet Bul"u sil; ikisi açıkken iki panel çıkar.
@@ -132,9 +132,9 @@ Testler scripti değiştirmeden çalıştırır. Yerel bir sunucu ebilet'in `tra
 
 Scripti değiştirdiğinde:
 
-1. `src/ebilet-koltuk-bulucu.user.js` içinde `@version`'ı ve sondaki `console.info` satırını, `package.json`'daki sürümü artır.
+1. `src/ebilet-koltuk-bulucu.user.js` içinde `@version`'ı ve baştaki `const VERSION`'ı, `package.json`'daki sürümü artır (`npm test` ikisinin aynı olduğunu kontrol eder).
 2. `npm test`. Her push'ta GitHub Actions testleri Node'un güncel LTS sürümünde çalıştırır.
-3. main'e gelince Tampermonkey kullanıcılarına yeni sürüm kendiliğinden gider.
+3. main'e gelince site yeniden kurulur; Tampermonkey `ebilet-koltuk-bulucu.meta.js`'te yeni sürümü görünce kullanıcılara kendiliğinden gider.
 
 ### Yayın
 
