@@ -93,6 +93,7 @@ describe('tanıtım sayfası', () => {
     const label = doc.querySelector('.panel').getAttribute('aria-label');
     assert.match(label, /^Panel örneği, uydurma verilerle/);
     assert.match(label, /Aramalar duraklatılmış: \d+ \/ \d+ arama yapıldı/);
+    assert.match(label, /sıradaki arama Eskişehir → Bozüyük YHT\./, 'the same next search as in the picture');
     assert.match(label, /en ucuz rota ₺620: 18:05 kalkış.*19:46 varış, 2 bilet, aynı tren/i);
   });
 
@@ -118,8 +119,10 @@ describe('tanıtım sayfası', () => {
 
   it('metin: sorun önce, TCDD notu üstte, güncel engelli koltuğu bilgisi, kopuk Enter eki yok', () => {
     assert.match(doc.querySelector('.eyebrow').textContent, /TCDD Taşımacılık ile bağlantısı yoktur/);
-    assert.equal(doc.querySelector('h1').textContent, 'Tren dolu değil, yolun bir parçası dolu.');
-    assert.match(doc.querySelector('.lead').textContent, /^ebilet, aradığın rotanın başından sonuna tek bir koltuk arar/);
+    assert.equal(doc.querySelector('h1').textContent, 'Dolu görünen trende yer bul.');
+    assert.match(doc.querySelector('.lead').textContent, /^ebilet, yolun başından sonuna boş tek bir koltuk yoksa/);
+    assert.ok(doc.querySelector('.hero #compare .rail'), 'the rail picture is in the hero');
+    assert.ok(!doc.querySelector('.hero .panel'), 'the panel sample is below, not in the hero');
     assert.deepEqual([...doc.querySelectorAll('.trust li')].map((l) => l.textContent).slice(0, 3), ['Ücretsiz', 'Kurulum gerekmez', 'Veri tarayıcında kalır']);
     const feat = doc.querySelector('.feat').textContent;
     assert.match(feat, /Ayarlar'dan açılabilir/);

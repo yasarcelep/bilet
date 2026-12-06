@@ -58,6 +58,7 @@ h1{font-weight:750;font-size:clamp(40px,5.6vw,64px);line-height:1.02;letter-spac
 h2{font-weight:750;font-size:clamp(28px,3.4vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 10px}
 .sub{color:var(--muted);margin:0 0 28px;max-width:60ch}
 .compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.compare.hero-rail{grid-template-columns:minmax(0,1fr)}
 .cmp{border:1px solid var(--line);border-radius:20px;padding:22px}
 .cmp h3{margin:0 0 4px;font-size:17px}
 .cmp p{margin:0 0 18px;color:var(--muted);font-size:15px}
@@ -116,29 +117,29 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   <div class="wrap hero">
     <div>
       <p class="eyebrow">TCDD Taşımacılık ile bağlantısı yoktur.</p>
-      <h1>Tren dolu değil, yolun bir parçası dolu.</h1>
-      <p class="lead">ebilet, aradığın rotanın başından sonuna tek bir koltuk arar; bulamazsa treni dolu gösterir. Bilet Bul ara istasyonlardaki boş koltukları birleştirir, gidilebilecek rotaları fiyatıyla sıralar.</p>
+      <h1>Dolu görünen trende yer bul.</h1>
+      <p class="lead">ebilet, yolun başından sonuna boş tek bir koltuk yoksa treni dolu gösterir. Bilet Bul ara istasyonlardaki boş koltukları birleştirir, gidilebilecek rotaları fiyatıyla sıralar.</p>
       <div class="actions">
         <button class="btn primary" id="copyTop" type="button">Kodu kopyala</button>
         <a class="btn ghost" href="#kullanim">Nasıl kullanılır</a>
       </div>
       <ul class="trust"><li>Ücretsiz</li><li>Kurulum gerekmez</li><li>Veri tarayıcında kalır</li><li>Klavye ve ekran okuyucuyla kullanılır</li></ul>
     </div>
-    <figure class="stage" style="margin:0">
-      <p class="found"><b>Yer var</b>Dolu görünen trende, {{tickets}} biletle</p>
-      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → Bozüyük YHT, 6 Aralık, bütün kalkışlar. Aramalar duraklatılmış: {{progress}}, sıradaki arama Polatlı YHT → Eskişehir. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; Polatlı YHT'de aynı trende koltuk değiştiriliyor.">
-        <div inert><!-- npm run build: gerçek panelin görüntüsü (scripts/panel-sample.js) --></div>
-      </div>
-      <figcaption class="cap">Örnek görünüm, uydurma verilerle. Fiyatlar gerçek değil.</figcaption>
-    </figure>
+    <div class="compare hero-rail" id="compare"></div>
   </div>
 </section>
 
 <section class="band" style="background:var(--card)">
   <div class="wrap">
-    <h2>Parçaları birleştir, aynı trenle git</h2>
-    <p class="sub">Ankara → Bozüyük dolu görünse de Ankara → Polatlı ve Polatlı → Bozüyük parçalarında boş koltuk olabilir. İki bilet alırsın, Polatlı'da koltuk değiştirip aynı trenle devam edersin.</p>
-    <div class="compare" id="compare"></div>
+    <h2>Panel böyle görünür</h2>
+    <p class="sub">ebilet'in sayfasında açılır, yolculuğunun bütün kalkışlarına bakar. Bulduğu rotaları fiyatıyla sıralar, hangi istasyonda koltuk değiştireceğini yazar.</p>
+    <figure class="stage" style="margin:0 auto;max-width:640px">
+      <p class="found"><b>Yer var</b>Dolu görünen trende, {{tickets}} biletle</p>
+      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → Bozüyük YHT, 6 Aralık, bütün kalkışlar. Aramalar duraklatılmış: {{progress}}, sıradaki arama {{next}}. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; Polatlı YHT'de aynı trende koltuk değiştiriliyor.">
+        <div inert><!-- npm run build: gerçek panelin görüntüsü (scripts/panel-sample.js) --></div>
+      </div>
+      <figcaption class="cap">Örnek görünüm, uydurma verilerle. Fiyatlar gerçek değil.</figcaption>
+    </figure>
   </div>
 </section>
 

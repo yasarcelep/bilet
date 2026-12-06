@@ -35,6 +35,7 @@ async function panelSample() {
       kind: /aynı tren/.test(best.querySelector('.meta').textContent) ? 'aynı tren' : 'aktarmalı',
       routes: root.querySelector('.tab em').textContent,
       progress: root.querySelector('[role=progressbar]').getAttribute('aria-valuetext'),
+      next: [...root.querySelectorAll('.next .msg')].map((e) => e.textContent).find((t) => t.startsWith('Sıradaki arama: ')).slice(16),
     };
     win.close();
     // Shown in a figure, not fixed to the corner of the screen.
