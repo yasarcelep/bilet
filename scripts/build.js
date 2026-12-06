@@ -19,12 +19,19 @@ const SAMPLE = /<div inert><!-- npm run build: [^>]*--><\/div>/;
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// {{price}}, {{dep}} … in the page are the sample's best route (see panel-sample.js).
+const FACT = /\{\{(\w+)\}\}/g;
+
 function render(html, script, sample) {
   if (!PRE.test(html)) throw new Error('site/index.html: no <pre id="code"> block');
   if (!SAMPLE.test(html)) throw new Error('site/index.html: no panel sample placeholder');
   return html
+    .replace(FACT, (_, k) => {
+      if (!(k in sample.facts)) throw new Error(`site/index.html: unknown {{${k}}}`);
+      return sample.facts[k];
+    })
     .replace(PRE, (_, open, close) => open + escapeHtml(script.replace(/\n$/, '')) + close)
-    .replace(SAMPLE, () => `<div inert><template shadowrootmode="open">${sample}</template></div>`);
+    .replace(SAMPLE, () => `<div inert><template shadowrootmode="open">${sample.html}</template></div>`);
 }
 
 async function build(out = OUT) {

@@ -39,9 +39,9 @@ Bir arama, iki istasyon arasındaki **bütün trenleri** kapsar. Bu yüzden birk
 ### Konsol (önerilen)
 
 1. ebilet'i aç, geliştirici konsolunu aç: `F12`, Mac'te `⌥ ⌘ J`.
-2. [Script dosyasının](src/ebilet-koltuk-bulucu.user.js) içeriğini yapıştır, Enter'a bas. Panel sağ altta görünür.
+2. [Script dosyasının](src/ebilet-koltuk-bulucu.user.js) içeriğini yapıştır, Enter tuşuna bas. Panel sağ altta görünür.
 
-Chrome ilk seferde yapıştırmayı engellerse `allow pasting` yaz, Enter'a bas. Sayfa yenilenince kodu tekrar yapıştırman gerekir.
+Chrome ilk seferde yapıştırmayı engellerse konsola `allow pasting` yaz (yapıştırma değil, elle yaz), Enter tuşuna bas, sonra kodu yeniden yapıştır. Sayfa yenilenince kodu tekrar yapıştırman gerekir.
 
 ### Tampermonkey (isteğe bağlı)
 
@@ -58,7 +58,7 @@ Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık o
 
 1. ebilet'te yolculuğunu her zamanki gibi ara, ör. Ankara Gar → Bozüyük YHT.
 2. Panelde **Seferler** sekmesini aç, gitmek istediğin kalkış saatlerine tik at. "Dolu olanların hepsini seç" tüm dolu seferleri birden ekler.
-3. Paneldeki kutu sıradaki aramayı gösterir ve forma yazar. **Enter'a bas.** Sonuç kendiliğinden okunur, sıradaki arama gelir.
+3. Paneldeki kutu sıradaki aramayı gösterir ve forma yazar. **Enter tuşuna bas.** Sonuç kendiliğinden okunur, sıradaki arama gelir.
 4. **Rotalar** sekmesi her aramadan sonra güncellenir. En ucuz, en erken varış ya da en az bilete göre sıralayabilirsin.
 5. Almadan önce rotanın altındaki **Tekrar kontrol et** ile koltukların hâlâ boş olduğunu doğrula. 20 dakikadan eski bilgiler uyarıyla gösterilir.
 

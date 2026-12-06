@@ -56,7 +56,7 @@ describe('tanıtım sayfası', () => {
 
   it('görsellerin metin karşılığı var', () => {
     const mock = doc.querySelector('.panel[role=img]');
-    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → Bozüyük.*Sıradaki arama.*620 lira.*Polatlı/);
+    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → Bozüyük.*Sıradaki arama.*₺620.*Polatlı/);
     const rails = [...doc.querySelectorAll('.rail')];
     assert.ok(rails.length >= 2);
     for (const r of rails) assert.ok(r.getAttribute('role') === 'img' && r.getAttribute('aria-label'), 'rail has alt text');
@@ -75,6 +75,48 @@ describe('tanıtım sayfası', () => {
     assert.equal(tm.getAttribute('aria-selected'), 'true');
     assert.equal(doc.getElementById('p-tm').hidden, false);
     assert.equal(doc.getElementById('p-console').hidden, true);
+  });
+
+  it('sayfadaki rakamlar örnek paneldeki en iyi rotayla aynı', () => {
+    const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+    assert.doesNotMatch(html, /\{\{\w+\}\}/, 'every placeholder filled');
+    assert.equal(doc.querySelector('.found').textContent, '₺620Dolu trende bulundu · 2 bilet');
+    assert.ok(!doc.querySelector('.found').closest('[role=img]'), 'badge is read as text, outside the picture');
+    const cards = [...doc.querySelectorAll('.cmp')].map((c) => c.textContent);
+    assert.match(cards[0], /^ebilet'in gösterdiği18:05 treni/);
+    assert.match(cards[1], /^Parça parça bakınca.*2 bilet · ₺240 \+ ₺380 = ₺620$/);
+    assert.match(doc.querySelector('.panel').getAttribute('aria-label'), /en ucuz rota ₺620: 18:05 kalkış.*19:46 varış, 2 bilet, aynı tren/);
+  });
+
+  it('kod kutusu katlı açılır, düğmeyle açılıp kapanır, kopyalama hep tüm kodu alır', async () => {
+    const pre = doc.getElementById('code'), more = doc.getElementById('more');
+    const lines = fs.readFileSync(SRC, 'utf8').replace(/\n$/, '').split('\n').length;
+    assert.ok(pre.classList.contains('folded'));
+    assert.equal(more.getAttribute('aria-expanded'), 'false');
+    assert.equal(more.getAttribute('aria-controls'), 'code');
+    assert.equal(more.textContent, `Kodun tamamını göster (${lines} satır)`);
+    more.click();
+    assert.ok(!pre.classList.contains('folded'));
+    assert.equal(more.getAttribute('aria-expanded'), 'true');
+    assert.equal(more.textContent, 'Kodu katla');
+    more.click();
+    assert.ok(pre.classList.contains('folded'));
+    let copied = '';
+    Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async (t) => { copied = t; } }, configurable: true });
+    doc.getElementById('copy').click();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(copied, fs.readFileSync(SRC, 'utf8').replace(/\n$/, ''));
+  });
+
+  it('metin: sorun önce, TCDD notu üstte, güncel engelli koltuğu bilgisi, kopuk Enter eki yok', () => {
+    assert.match(doc.querySelector('.eyebrow').textContent, /TCDD Taşımacılık ile bağlantısı yoktur/);
+    assert.match(doc.querySelector('.lead').textContent, /^ebilet, yolun başından sonuna boş tek bir koltuk yoksa/);
+    assert.deepEqual([...doc.querySelectorAll('.trust li')].map((l) => l.textContent).slice(0, 3), ['Ücretsiz', 'Kurulum gerekmez', 'Veri tarayıcında kalır']);
+    const feat = doc.querySelector('.feat').textContent;
+    assert.match(feat, /Ayarlar'dan açılabilir/);
+    assert.doesNotMatch(feat, /hesaba katılmaz/);
+    assert.doesNotMatch(doc.querySelector('main').innerHTML, /<\/kbd>'/, 'no suffix glued to a key');
+    assert.doesNotMatch(fs.readFileSync(SRC, 'utf8'), /Enter\\?'(a|e)\b/, 'the panel says "Enter tuşuna" too');
   });
 
   it('kopyalama sonucu ekran okuyucuya duyurulur', async () => {

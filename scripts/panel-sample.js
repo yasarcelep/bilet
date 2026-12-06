@@ -3,7 +3,8 @@
 // the script runs in jsdom with the test scenario (Ankara Gar → Bozüyük,
 // 18:30 target, part way through the searches) and the Rotalar view is
 // copied out with the panel's own CSS. So the picture can never fall behind
-// the script. Used by scripts/build.js.
+// the script. The page's {{price}}, {{dep}} … come from the same route.
+// Used by scripts/build.js.
 
 const H = require('../test/helpers');
 
@@ -21,10 +22,20 @@ async function panelSample() {
     const root = H.root(win);
     const css = root.querySelector('style').textContent;
     const view = root.lastElementChild.innerHTML;
+    // The numbers of the best route, for the page text around the picture.
+    const best = root.querySelector('.rc.best');
+    const legs = [...best.querySelectorAll('.stop .c')].map((c) => c.textContent.match(/₺[\d.,]+/)[0]);
+    const stops = [...best.querySelectorAll('.stop b')].map((b) => b.textContent);
+    const facts = {
+      price: best.querySelector('.price').textContent,
+      dep: stops[0], arr: stops.at(-1),
+      tickets: String(legs.length), leg1: legs[0], leg2: legs[1],
+      kind: /aynı tren/.test(best.querySelector('.meta').textContent) ? 'aynı tren' : 'aktarmalı',
+    };
     win.close();
     // Shown in a figure, not fixed to the corner of the screen.
     const fit = '.card{width:100%;max-height:560px}.body{overflow:hidden;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}';
-    return `<style>${css}${fit}</style>${view}`;
+    return { html: `<style>${css}${fit}</style>${view}`, facts };
   } finally {
     await server.close();
   }

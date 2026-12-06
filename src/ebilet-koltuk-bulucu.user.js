@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Bilet Bul: ebilet için koltuk bulucu (resmi değil)
 // @namespace    tcdd-split-seat
-// @version      0.10.0
-// @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı siz Enter ile başlatırsınız.
+// @version      0.10.1
+// @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet-bul
 // @supportURL   https://github.com/yasarcelep/bilet-bul/issues
 // @downloadURL  https://raw.githubusercontent.com/yasarcelep/bilet-bul/main/src/ebilet-koltuk-bulucu.user.js
@@ -19,18 +19,18 @@
  * -------------
  * ebilet her aramayı Cloudflare Turnstile ile koruyor. Script bu korumayı aşmaz:
  * siteye kendisi istek atmaz, aramayı kendisi başlatmaz. Yaptığı:
- *   - sizin yaptığınız aramaların yanıtlarını okumak (bir arama o iki istasyon
+ *   - senin yaptığın aramaların yanıtlarını okumak (bir arama o iki istasyon
  *     arasındaki BÜTÜN trenleri kapsar),
  *   - bilinen parçaları birleştirip rotaları çıkarmak (aynı trende koltuk
  *     değiştirme + istasyonda bekleyip başka trene aktarma),
- *   - sıradaki aramayı forma yazıp Ara butonuna odaklanmak → siz Enter'a basın.
+ *   - sıradaki aramayı forma yazıp Ara butonuna odaklanmak → sen Enter tuşuna basarsın.
  *
  * KULLANIM
  * --------
- * 1. Yolculuğunuzu arayın (ör. Ankara Gar → Bozüyük YHT).
- * 2. Paneldeki listede ilgilendiğiniz kalkış saatlerine tik atın.
- * 3. Script sıradaki aramayı forma yazar → Enter. Her aramadan sonra rota
- *    listesi güncellenir. İstediğiniz an durabilirsiniz.
+ * 1. Yolculuğunu ara (ör. Ankara Gar → Bozüyük YHT).
+ * 2. Paneldeki listede ilgilendiğin kalkış saatlerine tik at.
+ * 3. Script sıradaki aramayı forma yazar, sen Enter tuşuna basarsın. Her aramadan sonra rota
+ *    listesi güncellenir. İstediğin an durabilirsin.
  * 4. Rotalar: en ucuz / en erken varış / en az bilet sıralaması.
  *
  * ERİŞİLEBİLİRLİK
@@ -128,7 +128,7 @@
       addLog({ a: route.departureStationId, b: route.arrivalStationId, day: dayOf(route.departureDate), kind: 'error', status });
       save();
     }
-    ui.fillMsg = `Site bu aramaya yanıt vermedi (HTTP ${status}${why}). Tekrar Enter'a basın ya da "Atla"yı kullanın.`;
+    ui.fillMsg = `Site bu aramaya yanıt vermedi (HTTP ${status}${why}). Enter tuşuna yeniden bas ya da "Atla"yı kullan.`;
     log('search failed', status, resp);
     render();
     announce(ui.fillMsg, true);
@@ -536,8 +536,8 @@
       sb.addEventListener('blur', () => { sb.style.outline = ''; }, { once: true });
     }
     ui.fillMsg = ok
-      ? `Form hazır: ${title(nameOf(a))} → ${title(nameOf(b))}. Enter'a basın${J() ? ` (tarih ${fmtDay(J().day)} olmalı)` : ''}.`
-      : 'Form bulunamadı ya da istasyon seçilemedi — bu aramayı elle yapın.';
+      ? `Form hazır: ${title(nameOf(a))} → ${title(nameOf(b))}. Enter tuşuna bas${J() ? ` (tarih ${fmtDay(J().day)} olmalı)` : ''}.`
+      : 'Form bulunamadı ya da istasyon seçilemedi — bu aramayı elle yap.';
     render();
     announce(ui.fillMsg, !ok);
     if (ok && !retry) {
@@ -901,7 +901,7 @@ button{font:inherit}
       a.appendChild(button('Atla', 'btn', () => { store.searched[searchedKey(m.next.a, m.next.b, m.j.day)] = Date.now(); ui.fillMsg = ''; save(); render(); }));
       c.appendChild(a);
       c.appendChild(h('div', 'msg' + (/yanıt vermedi|bulunamadı/.test(ui.fillMsg) ? ' err' : ''),
-        esc(ui.fillMsg || 'Form dolunca ebilet\'te Enter\'a bas; sonuç kendiliğinden okunur.')));
+        esc(ui.fillMsg || 'Form dolunca ebilet\'te Enter tuşuna bas; sonuç kendiliğinden okunur.')));
     } else {
       c.innerHTML = `<div class="lab">Tüm aramalar tamam · ${total}</div><div class="bar" aria-hidden="true"><i style="width:100%"></i></div>`;
       const a = h('div', 'acts');
@@ -1148,5 +1148,5 @@ button{font:inherit}
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet-bul] v0.10.0 yüklendi — siteye istek atmaz; her aramayı siz başlatırsınız. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet-bul] v0.10.1 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();
