@@ -73,6 +73,9 @@ h2{font-weight:750;font-size:clamp(28px,3.4vw,38px);line-height:1.08;letter-spac
 .steps li{counter-increment:s;background:var(--card);border-radius:18px;padding:18px}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;margin-bottom:12px}
 .note{color:var(--muted);font-size:15px;margin:14px 0 0}
+.warn{margin:18px 0 0;padding:14px 18px;border:1px solid var(--amber);border-left-width:5px;border-radius:12px;background:var(--card);color:var(--ink);font-size:16px}
+.warn b:first-child{display:block;margin-bottom:4px}
+.warn code.k{font-size:16px;padding:3px 9px;user-select:all}
 kbd,code.k{font:600 13.5px "Geist Mono",ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:6px;white-space:nowrap}
 .editor{border-radius:20px;overflow:hidden;background:#0d1117;border:1px solid #23272e}
 .ebar{position:sticky;top:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;background:#161b22;border-bottom:1px solid #23272e;color:#c9d1d9}
@@ -142,7 +145,8 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
         <li>Konsolu aç: <kbd>F12</kbd> ya da Mac'te <kbd>⌥ ⌘ J</kbd>, sonra <b>Console</b>.</li>
         <li>Kodu yapıştır, <kbd>Enter</kbd>. Panel sağ altta açılır.</li>
       </ol>
-      <p class="note">Chrome ilk seferde yapıştırmayı engellerse <code class="k">allow pasting</code> yaz, Enter'a bas. Sayfa yenilenince kodu tekrar yapıştırman gerekir.</p>
+      <p class="warn" role="note"><b>⚠ Yapıştırma engellenirse</b>Chrome ilk seferde uyarı verir. Konsola <code class="k">allow pasting</code> yaz (yapıştırma değil, elle yaz), <kbd>Enter</kbd>'a bas, sonra kodu yeniden yapıştır.</p>
+      <p class="note">Sayfa yenilenince kodu tekrar yapıştırman gerekir.</p>
     </div>
     <div id="p-tm" role="tabpanel" aria-labelledby="t-tm" hidden>
       <ol class="steps">
