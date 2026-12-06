@@ -118,7 +118,8 @@ describe('tanıtım sayfası', () => {
 
   it('metin: sorun önce, TCDD notu üstte, güncel engelli koltuğu bilgisi, kopuk Enter eki yok', () => {
     assert.match(doc.querySelector('.eyebrow').textContent, /TCDD Taşımacılık ile bağlantısı yoktur/);
-    assert.match(doc.querySelector('.lead').textContent, /^ebilet, yolun başından sonuna boş tek bir koltuk yoksa/);
+    assert.equal(doc.querySelector('h1').textContent, 'Tren dolu değil, yolun bir parçası dolu.');
+    assert.match(doc.querySelector('.lead').textContent, /^ebilet, aradığın rotanın başından sonuna tek bir koltuk arar/);
     assert.deepEqual([...doc.querySelectorAll('.trust li')].map((l) => l.textContent).slice(0, 3), ['Ücretsiz', 'Kurulum gerekmez', 'Veri tarayıcında kalır']);
     const feat = doc.querySelector('.feat').textContent;
     assert.match(feat, /Ayarlar'dan açılabilir/);
