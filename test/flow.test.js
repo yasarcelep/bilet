@@ -15,7 +15,6 @@ describe('arama akışı ve takip', () => {
   it('aramaları en uzak parçadan başlayarak sırayla ister ve bitince durur', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 4/);
     const asked = await H.runAllSearches(win, server);
     // Eryaman answers "no service"; the panel must move past it
@@ -28,7 +27,6 @@ describe('arama akışı ve takip', () => {
   it('script siteye kendisi hiç istek atmaz', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     const before = server.scenario.requests.length;
     await H.sleep(1500); // auto-fill and timers get their chance
     assert.equal(server.scenario.requests.length, before);
@@ -37,7 +35,6 @@ describe('arama akışı ve takip', () => {
   it('"Atla" sıradaki aramayı istek atmadan geçer', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK']);
     const before = server.scenario.requests.length;
     H.clickText(win, '.next .btn', 'Atla');
@@ -45,12 +42,16 @@ describe('arama akışı ve takip', () => {
     assert.equal(server.scenario.requests.length, before);
   });
 
-  it('sayfa yenilense de yolculuk, aramalar ve rotalar korunur', async () => {
+  it('sayfa yenilense de aramalar korunur; yolculuk yeniden aranınca rotalar hemen gelir', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     await H.runAllSearches(win, server);
     const again = await H.openPage(server, { storage: H.snapshotStorage(win) });
+    assert.equal(H.phase(again), 'start', 'nothing shown before a search');
+    const before = server.scenario.requests.length;
+    await H.search(again, server, 'ANK', 'BOZ');
+    assert.equal(server.scenario.requests.length, before + 1, 'no piece asked for again');
+    assert.equal(H.phase(again), 'done');
     assert.match(H.text(again, 'header'), /Ankara Gar → Bozüyük YHT · 6 Aralık/);
     assert.equal(H.text(again, '.tab em'), '6');
     assert.equal(H.routes(again).length, 6);
@@ -60,7 +61,6 @@ describe('arama akışı ve takip', () => {
   it('"Tekrar kontrol et" o rotanın parçalarını yeniden sorar ve dolan yeri yakalar', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     await H.runAllSearches(win, server);
     H.openTab(win, 'Rotalar');
     H.all(win, '.rc .btn.link')[0].click();           // cheapest: 18:05 Ankara→Polatlı→Bozüyük
@@ -69,23 +69,20 @@ describe('arama akışı ve takip', () => {
     await H.runAllSearches(win, server);
     H.openTab(win, 'Geçmiş');
     assert.match(H.text(win), /18:05 kalkış: 3 → 0 boş · doldu/);
-    H.openTab(win, 'Rotalar');
-    assert.match(H.text(win, '.target'), /kalkış 17:25/);   // best option moved to the 17:25
+    assert.equal(H.routes(win)[0].times.slice(0, 5), '17:25', 'the cheapest is now the 17:25');
   });
 
-  it('"Hepsini yeniden kontrol et" açılan yeri gösterir ve hedefi günceller', async () => {
+  it('"Hepsini yeniden kontrol et" açılan yeri gösterir ve rotalara ekler', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     await H.runAllSearches(win, server);
     server.scenario.seats['210294|ANK>BOZ'] = [2, 585]; // two seats opened end to end
     H.clickText(win, '.next .btn', 'Hepsini yeniden kontrol et');
     await H.runAllSearches(win, server);
     H.openTab(win, 'Geçmiş');
     assert.match(H.text(win), /18:30 kalkış: 0 → 2 boş · yer açıldı/);
-    H.openTab(win, 'Rotalar');
-    assert.match(H.text(win, '.target'), /₺585 · varış 20:11/);
-    assert.match(H.text(win, '.target'), /tek bilet/);
+    const direct = H.routes(win).find((r) => r.times === '18:30 → 20:11');
+    assert.ok(direct && direct.price === '₺585' && /tek bilet/.test(direct.meta), 'the opened seats make a one-ticket route');
   });
 
   it('bir tren sonuçlardan kaybolursa yerini dolu sayar', async () => {
@@ -97,23 +94,24 @@ describe('arama akışı ve takip', () => {
     assert.match(H.text(win), /18:05 kalkış: 3 → 0 boş · doldu/);
   });
 
-  it('farklı güne yapılan aramada uyarır ve tik atmaya izin vermez', async () => {
+  it('ara parça başka güne aranırsa tarihi düzeltmesini söyler, sayılmaz', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
-    await H.search(win, server, 'ANK', 'BOZ', H.NEXT_DAY_API);
+    await H.search(win, server, 'ANK', 'ESK', H.NEXT_DAY_API);   // the form still had the wrong date
+    assert.match(H.text(win, '.next'), /Bu arama 7 Aralık için yapıldı, yolculuğun 6 Aralık/);
+    assert.match(H.text(win, 'header'), /6 Aralık/, 'still the same journey');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'asked for again');
     H.openTab(win, 'Seferler');
     assert.match(H.text(win), /Farklı gün.*7 Aralık için, yolculuğun 6 Aralık/);
-    assert.equal(H.all(win, '.row[role=checkbox]').length, 0);
     H.openTab(win, 'Geçmiş');
-    assert.match(H.text(win), /Ankara Gar → Bozüyük YHT · 7 Aralık/);
+    assert.match(H.text(win), /Ankara Gar → Eskişehir · 7 Aralık/);
   });
 
   it('yolculuk aramasında hiç sefer yoksa bunu söyler', async () => {
     server.scenario.trains = {};
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.openTab(win, 'Seferler');
+    assert.equal(H.phase(win), 'start', 'nothing to search');
     assert.match(H.text(win), /Sefer bulunamadı/);
     assert.match(H.text(win), /Başka bir gün ya da yakın bir istasyon dene/);
   });
@@ -122,11 +120,10 @@ describe('arama akışı ve takip', () => {
     server.scenario.seats = {};
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     await H.runAllSearches(win, server);
     H.openTab(win, 'Rotalar');
     const t = H.text(win);
-    assert.match(t, /Seçili saatler için şu an yer yok/);
+    assert.match(t, /Bu gün şu an yer yok/);
     assert.match(t, /🔔 zil/);
     assert.match(t, /Hepsini yeniden kontrol et/);
   });
@@ -136,14 +133,12 @@ describe('arama akışı ve takip', () => {
     await H.search(win, server, 'ANK', 'BOZ');
     await H.search(win, server, 'BOZ', 'ANK');   // the way back, same day: not part of this journey
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 4/);
   });
 
   it('aramalar sürdükçe yolculuk 6 saat dolunca silinmez', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     // the journey was started 5.5 hours ago; the user is still searching
     const st = H.snapshotStorage(win);
     const data = JSON.parse(st['tcddSplit.v6']);
@@ -154,6 +149,8 @@ describe('arama akışı ve takip', () => {
     // an hour after that search
     const shifted = (w) => { const now = w.Date.now; w.Date.now = () => now() + 3600e3; };
     const again = await H.openPage(server, { storage: H.snapshotStorage(later), beforeScript: shifted });
-    assert.match(H.text(again, 'header'), /Ankara Gar → Bozüyük YHT/);
+    assert.ok(again.__tcddSplit.store.journey, 'the journey is still stored');
+    await H.search(again, server, 'ANK', 'BOZ');
+    assert.match(H.text(again, '.next'), /Sıradaki arama · 3 \/ 4/, 'and carries on');
   });
 });

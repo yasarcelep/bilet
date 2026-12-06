@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Bilet Bul: ebilet için koltuk bulucu (resmi değil)
 // @namespace    tcdd-split-seat
-// @version      0.10.1
+// @version      0.11.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet-bul
 // @supportURL   https://github.com/yasarcelep/bilet-bul/issues
@@ -27,11 +27,15 @@
  *
  * KULLANIM
  * --------
- * 1. Yolculuğunu ara (ör. Ankara Gar → Bozüyük YHT).
- * 2. Paneldeki listede ilgilendiğin kalkış saatlerine tik at.
- * 3. Script sıradaki aramayı forma yazar, sen Enter tuşuna basarsın. Her aramadan sonra rota
- *    listesi güncellenir. İstediğin an durabilirsin.
- * 4. Rotalar: en ucuz / en erken varış / en az bilet sıralaması.
+ * 1. Yolculuğunu ara (ör. Ankara Gar → Bozüyük YHT). Script o günün bütün
+ *    kalkışlarına bakar; istersen bir kalkış saati aralığı seçebilirsin.
+ * 2. Script sıradaki ara parçayı forma yazar ve Ara düğmesini öne çıkarır, sen
+ *    Enter tuşuna basarsın. Aramalar sürerken panel yalnızca sıradaki adımı
+ *    gösterir; Duraklat ile rotalara, seferlere ve geçmişe bakabilirsin.
+ * 3. Rotalar: en ucuz / en erken varış / en az bilet sıralaması.
+ *
+ * Sayfa açılınca script formu doldurmaz. Yarım kalan bir yolculuk, aynı aramayı
+ * yeniden yaptığında kaldığı yerden sürer.
  *
  * ERİŞİLEBİLİRLİK
  * Panel klavyeyle ve ekran okuyucuyla kullanılır: Alt+Shift+K paneli açar ve
@@ -58,7 +62,6 @@
     minTransferMin: 10,   // farklı trene geçişte en az bekleme
     maxWaitMin: 240,      // bir istasyonda en çok bekleme
     maxLegs: 4,           // bir rotada en çok bilet
-    windowMin: 120,       // tik atılan kalkışın ± bu kadar dakikasındaki trenler de ilk bacak olabilir
     autoFill: true,       // her aramadan sonra sıradakini forma yaz
     staleMin: 20,         // bu kadar dakikadan eski koltuk bilgisi 'eski' sayılır
     speak: false,         // sonuçları yerel Türkçe sesle oku
@@ -73,7 +76,8 @@
    *  pairs:    "trainId|a>b" -> { usable, disabled, per, price, cls,    *
    *                               dep, arr, ts }                        *
    *  searched: "a>b|day"     -> ts   (a search covers every train)      *
-   *  journey:  { o, d, day, ticks:[trainId], trainStops:{id:[stops]} }  *
+   *  journey:  { o, d, day, range:{from,to}|null, trains:[trainId],    *
+   *              trainStops:{id:[stops]}, deps:{id:ms}, ts }            *
    *  log:      [{ ts, a, b, day, kind, n, free, status, changes }]      *
    * ------------------------------------------------------------------ */
   function emptyStore() { return { pairs: {}, searched: {}, names: {}, journey: null, log: [] }; }
@@ -83,7 +87,7 @@
       const now = Date.now();
       for (const k of Object.keys(s.pairs)) if (now - s.pairs[k].ts > CFG.maxAgeMs) delete s.pairs[k];
       for (const k of Object.keys(s.searched)) if (now - s.searched[k] > CFG.maxAgeMs) delete s.searched[k];
-      if (s.journey && now - (s.journey.ts || 0) > CFG.maxAgeMs) s.journey = null;
+      if (s.journey && (now - (s.journey.ts || 0) > CFG.maxAgeMs || !Array.isArray(s.journey.trains))) s.journey = null;
       s.log = (s.log || []).filter((e) => now - e.ts <= CFG.maxAgeMs).slice(-40);
       return s;
     } catch (e) { return emptyStore(); }
@@ -91,7 +95,13 @@
   function save() { try { localStorage.setItem(CFG.storeKey, JSON.stringify(store)); } catch (e) { /* ignore */ } }
 
   const store = load();
-  const ui = { sort: 'price', showAll: false, fillMsg: '', lastFilledKey: null };
+  const ui = {
+    sort: 'price', showAll: false, fillMsg: '', lastFilledKey: null,
+    live: false,      // a journey was started in this page session; a stored one waits until you search it again
+    paused: false,    // searches on hold: the tabs are shown
+    fill: null,       // the next search in ebilet's form: { key, a, b, st: filling|ready|searching|failed, btn, away }
+    rangeEdit: null,  // the departure-time range being edited: { from, to, was }
+  };
   const state = { lastSearch: null, lastSeat: null, store };
   window.__tcddSplit = state;
 
@@ -128,6 +138,7 @@
       addLog({ a: route.departureStationId, b: route.arrivalStationId, day: dayOf(route.departureDate), kind: 'error', status });
       save();
     }
+    ui.fill = null;
     ui.fillMsg = `Site bu aramaya yanıt vermedi (HTTP ${status}${why}). Enter tuşuna yeniden bas ya da "Atla"yı kullan.`;
     log('search failed', status, resp);
     render();
@@ -258,6 +269,8 @@
     for (const [a, b] of pairs) delete store.searched[searchedKey(a, b, j.day)];
     ui.lastFilledKey = null;
     ui.fillMsg = '';
+    ui.fill = null;
+    ui.paused = false;
     save(); render();
   }
   const fmtPrice = (p) => (p == null ? '₺?' : '₺' + Math.round(p).toLocaleString('tr-TR'));
@@ -304,24 +317,38 @@
     store.searched[searchedKey(a, b, day)] = now;
     if (J() && J().day === day) J().ts = now;   // still in use: keep it past maxAgeMs
     save();
-    state.lastSearch = { a, b, day, trains };
+    const ls = { a, b, day, trains };
+    const j = liveJ();
+    state.lastSearch = ls;
     ui.fillMsg = '';
+    ui.fill = null;
+    if (j && partOfJourney(ls)) {
+      // a piece of the journey: the routes take it in
+    } else if (j && !ui.paused && onJourneyLine(ls) && !(a === j.o && b === j.d)) {
+      // a piece on another day while the searches run: the date in the form
+      ui.fillMsg = `Bu arama ${fmtDay(day)} için yapıldı, yolculuğun ${fmtDay(j.day)}. ebilet'te tarihi ${fmtDay(j.day)} yap, sonra Enter tuşuna bas.`;
+    } else if (trains.length) {
+      startJourney(ls);   // a new trip (or the same one again): every departure counts
+      save();
+    } else ui.live = false;   // no trains: nothing to search
     log('search', a, '>', b, day, trains.length);
     render();
-    announce(searchSummary(a, b, day, trains.length, free, changes));
+    announce(searchSummary(ls, free, changes), !!ui.fillMsg);
   }
 
   // One sentence for screen readers / speech after each search.
-  function searchSummary(a, b, day, n, free, changes) {
-    let t = `${title(nameOf(a))} → ${title(nameOf(b))}: ` +
+  function searchSummary(ls, free, changes) {
+    const n = ls.trains.length;
+    let t = `${title(nameOf(ls.a))} → ${title(nameOf(ls.b))}: ` +
       (n ? `${n} tren, ${free ? `${free} tanesinde yer var` : 'hepsi dolu'}.` : 'sefer yok.');
     const opened = changes.filter((c) => c.from === 0 && c.to > 0).length;
     if (opened) t += ` ${opened} seferde yer açıldı.`;
-    const j = J();
-    if (j && j.day === day && j.ticks.length) {
-      const m = model();
+    if (ui.fillMsg) return `${t} ${ui.fillMsg}`;
+    const m = model();
+    if (m.j && partOfJourney(ls)) {
       t += ` ${m.routes.length ? `${m.routes.length} rota bulundu.` : 'Henüz rota yok.'}`;
-      t += m.next ? ` Sıradaki arama: ${title(nameOf(m.next.a))} → ${title(nameOf(m.next.b))}.` : ' Tüm aramalar tamam.';
+      if (!m.next) t += ' Tüm aramalar tamam.';
+      else if (!ui.paused) t += ` Sıradaki arama: ${title(nameOf(m.next.a))} → ${title(nameOf(m.next.b))}.`;
     }
     return t;
   }
@@ -330,17 +357,47 @@
    *  JOURNEY                                                            *
    * ------------------------------------------------------------------ */
   const J = () => store.journey;
-  const isJourneySearch = (ls) => !J() || (J().o === ls.a && J().d === ls.b && J().day === ls.day);
+  // The journey the panel works on: a stored one counts once you search it again.
+  const liveJ = () => (ui.live && J() ? J() : null);
+  const sameJourney = (ls) => !!(J() && J().o === ls.a && J().d === ls.b && J().day === ls.day);
+  const onLine = (ls) => { const st = journeyStations(), i = st.indexOf(ls.a); return i >= 0 && st.indexOf(ls.b) > i; };
+  // One of the journey's pieces (or the journey itself), on its day.
+  const partOfJourney = (ls) => !!(J() && J().day === ls.day && onLine(ls));
+  // The journey's stations searched on another day.
+  const onJourneyLine = (ls) => !!(J() && J().day !== ls.day && onLine(ls));
+
+  // Start the searches for a trip: every departure of the search counts, or
+  // those in the departure-time range kept from the same trip before.
+  function startJourney(ls) {
+    const old = sameJourney(ls) ? J() : null;
+    const j = { o: ls.a, d: ls.b, day: ls.day, range: (old && old.range) || null, trains: [], trainStops: {}, deps: {}, ts: Date.now() };
+    for (const t of ls.trains) {
+      j.trains.push(t.id);
+      j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name }));
+      j.deps[t.id] = depOf(t);
+    }
+    store.journey = j;
+    Object.assign(ui, { live: true, paused: false, rangeEdit: null, tab: null, fill: null, fillMsg: '', lastFilledKey: null });
+  }
+
+  // Departure-time range, "HH:MM" to "HH:MM" (Turkey time); over midnight if from > to.
+  const minOf = (hm) => { const [x, y] = String(hm).split(':').map(Number); return x * 60 + y; };
+  function inRange(ms, r) {
+    if (!r) return true;
+    const x = minOf(fmtTime(ms)), f = minOf(r.from), t = minOf(r.to);
+    return f <= t ? x >= f && x <= t : x >= f || x <= t;
+  }
+  const rangeText = (r) => (r ? `${r.from}–${r.to} arası` : 'tüm gün');
 
   // Ordered station list of the journey, merged from all ticked trains.
   function journeyStations() {
     const j = J();
     let list = [];
-    for (const id of j.ticks) {
+    for (const id of j.trains) {
       const stops = j.trainStops[id] || [];
       if (stops.length > list.length) list = stops.map((s) => s.id);
     }
-    for (const id of j.ticks) {
+    for (const id of j.trains) {
       const stops = (j.trainStops[id] || []).map((s) => s.id);
       stops.forEach((sid, k) => {
         if (list.includes(sid)) return;
@@ -351,37 +408,9 @@
     return list;
   }
 
-  // Tick a train of the last search; starts the journey on the first tick.
-  function addTick(t) {
-    const ls = state.lastSearch;
-    if (!J()) store.journey = { o: ls.a, d: ls.b, day: ls.day, ticks: [], trainStops: {}, tickDep: {}, ts: Date.now() };
-    const j = J();
-    j.tickDep = j.tickDep || {};
-    j.ts = Date.now();
-    ui.lastFilledKey = null;
-    if (j.ticks.includes(t.id)) return;
-    j.ticks.push(t.id);
-    j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name }));
-    j.tickDep[t.id] = depOf(t);
-  }
-  // Untick; the journey ends with its last tick.
-  function dropTick(id) {
-    const j = J();
-    if (!j) return;
-    j.ticks = j.ticks.filter((x) => x !== id);
-    delete j.trainStops[id];
-    if (j.tickDep) delete j.tickDep[id];
-    if (!j.ticks.length) store.journey = null;
-    ui.lastFilledKey = null;
-  }
-  function toggleTick(t) {
-    if (J() && J().ticks.includes(t.id)) dropTick(t.id); else addTick(t);
-    save(); render();
-  }
-
   /* ------------------------------------------------------------------ *
    *  ROUTES — all itineraries from known pairs                          *
-   *  First ticket must be on a ticked departure. A train change needs   *
+   *  The first ticket leaves within the departure range. A change needs *
    *  minTransfer..maxWait minutes; continuing on the same train is a    *
    *  seat change at the stop (no wait).                                 *
    * ------------------------------------------------------------------ */
@@ -402,21 +431,8 @@
     return from;
   }
 
-  // Departure time of a ticked train at the journey origin.
-  function tickDep(id) {
-    const j = J();
-    if (j.tickDep && j.tickDep[id] != null) return j.tickDep[id];
-    const p = Object.entries(store.pairs).find(([k]) => k.startsWith(id + '|' + j.o + '>'));
-    return p ? p[1].dep : null;
-  }
-  // A first leg is allowed if it leaves the origin within ±windowMin of any
-  // ticked departure (or is the ticked train itself).
-  function firstLegOk(e) {
-    const j = J();
-    if (j.ticks.includes(e.train)) return true;
-    const w = CFG.windowMin * 60000;
-    return j.ticks.some((id) => { const t0 = tickDep(id); return t0 != null && Math.abs(e.dep - t0) <= w; });
-  }
+  // A first leg must leave the origin within the departure-time range.
+  const firstLegOk = (e) => inRange(e.dep, J().range);
 
   function findRoutes() {
     const j = J();
@@ -526,22 +542,23 @@
     return false;
   }
   async function prefill(a, b, retry) {
-    ui.fillMsg = 'Form dolduruluyor…'; render();
-    const ok = (await pickStation('from', nameOf(a))) && (await pickStation('to', nameOf(b)));
-    const sb = ok && findSearchButton();
-    if (sb) {
-      sb.focus();
-      sb.style.outline = '3px solid #38d39f';
-      sb.style.outlineOffset = '2px';
-      sb.addEventListener('blur', () => { sb.style.outline = ''; }, { once: true });
-    }
-    ui.fillMsg = ok
-      ? `Form hazır: ${title(nameOf(a))} → ${title(nameOf(b))}. Enter tuşuna bas${J() ? ` (tarih ${fmtDay(J().day)} olmalı)` : ''}.`
-      : 'Form bulunamadı ya da istasyon seçilemedi — bu aramayı elle yap.';
+    const key = `${a}>${b}|${J().day}`;
+    const current = () => ui.fill && ui.fill.key === key && !ui.paused;
+    ui.fill = { key, a, b, st: 'filling' };
+    ui.fillMsg = '';
     render();
-    announce(ui.fillMsg, !ok);
+    const ok = (await pickStation('from', nameOf(a))) && (await pickStation('to', nameOf(b)));
+    if (!current()) return;   // paused, skipped or searched meanwhile
+    const sb = ok ? findSearchButton() : null;
+    ui.fill = { key, a, b, st: ok ? 'ready' : 'failed', btn: sb, away: !sb };
+    if (sb) { watchButton(sb); sb.focus(); }
+    render();
+    const route = `${title(nameOf(a))} → ${title(nameOf(b))}`, day = ` Tarih ${fmtDay(J().day)} olmalı.`;
+    announce(ok ? `Form hazır: ${route}. Şimdi Enter tuşuna bas.${day}`
+      : `Form bulunamadı ya da istasyon seçilemedi. Bu aramayı elle yap: ${route}.${day}`, !ok);
     if (ok && !retry) {
       await sleep(1500);
+      if (!current() || ui.fill.st !== 'ready') return;
       const f = findToggle('from'), t = findToggle('to');
       const holds = (el, name) => el && normName(el.value).startsWith(normName(name) + ' ,');
       if (!holds(f, nameOf(a)) || !holds(t, nameOf(b))) { log('form was reset by the site, refilling'); prefill(a, b, true); }
@@ -552,8 +569,54 @@
     const key = `${nx.a}>${nx.b}|${J().day}`;
     if (ui.lastFilledKey === key) return;
     ui.lastFilledKey = key;
-    setTimeout(() => prefill(nx.a, nx.b), 900);
+    ui.fill = { key, a: nx.a, b: nx.b, st: 'filling' };
+    setTimeout(() => { if (ui.fill && ui.fill.key === key && ui.fill.st === 'filling' && !ui.paused) prefill(nx.a, nx.b); }, 900);
   }
+
+  // The focused search button: the spotlight follows its focus, and a click
+  // (Enter on it is a click) means the search is on its way. Only the text
+  // box and the spotlight are updated here, never the whole panel: a redraw
+  // on blur would remove a panel button between its mousedown and click.
+  let unwatch = null;
+  function watchButton(sb) {
+    if (unwatch) unwatch();
+    const mine = () => ui.fill && ui.fill.btn === sb;
+    const away = (v) => () => { if (mine() && ui.fill.st === 'ready' && ui.fill.away !== v) { ui.fill.away = v; refreshDo(); } };
+    const ev = {
+      focus: away(false),
+      blur: away(true),
+      click: () => { if (mine() && ui.fill.st === 'ready') { ui.fill.st = 'searching'; refreshDo(); } },
+    };
+    for (const [k, f] of Object.entries(ev)) sb.addEventListener(k, f);
+    unwatch = () => { for (const [k, f] of Object.entries(ev)) sb.removeEventListener(k, f); unwatch = null; };
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  SPOTLIGHT — while the form waits for Enter, the page is dimmed      *
+   *  except ebilet's search button, with "Ara · Enter" next to it. It    *
+   *  lets clicks through and goes away when the button loses focus.      *
+   * ------------------------------------------------------------------ */
+  let spotFor = null;
+  function syncSpot() {
+    if (!spot) return;
+    const f = ui.fill;
+    const on = !!(f && f.st === 'ready' && !f.away && f.btn && f.btn.isConnected && liveJ() && !ui.paused && !ui.collapsed && !ui.settings);
+    spotFor = on ? f.btn : null;
+    spot.dataset.on = on ? '1' : '';
+    if (on) placeSpot(); else spot.hidden = true;
+  }
+  function placeSpot() {
+    if (!spotFor) return;
+    const r = spotFor.getBoundingClientRect();
+    if (!r.width || !r.height) { spot.hidden = true; return; }
+    const pad = 6;
+    Object.assign(spot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + 2 * pad}px`, height: `${r.height + 2 * pad}px` });
+    spot.firstChild.classList.toggle('up', r.bottom + 80 > window.innerHeight);
+    spot.hidden = false;
+  }
+  const followSpot = () => { if (spotFor) requestAnimationFrame(placeSpot); };
+  window.addEventListener('scroll', followSpot, true);
+  window.addEventListener('resize', followSpot);
 
   /* ------------------------------------------------------------------ *
    *  SEAT MAP — generic parse of whatever the site loads                *
@@ -619,13 +682,13 @@
    *  touch it. Layout: header • next-step card • tabs (Rotalar /        *
    *  Seferler / Geçmiş) • scrollable body. Collapses to a summary pill. *
    * ------------------------------------------------------------------ */
-  const SETTINGS_KEYS = ['windowMin', 'minTransferMin', 'maxWaitMin', 'autoFill', 'speak', 'includeDisabled'];
+  const SETTINGS_KEYS = ['minTransferMin', 'maxWaitMin', 'autoFill', 'speak', 'includeDisabled'];
   store.settings = store.settings || {};
   for (const k of SETTINGS_KEYS) if (k in store.settings) CFG[k] = store.settings[k];
   const prefs = (() => { try { return JSON.parse(localStorage.getItem(CFG.storeKey + '.ui')) || {}; } catch (e) { return {}; } })();
   const savePrefs = () => { try { localStorage.setItem(CFG.storeKey + '.ui', JSON.stringify({ collapsed: ui.collapsed })); } catch (e) { /* ignore */ } };
   ui.collapsed = !!prefs.collapsed;
-  ui.tab = null;          // 'routes' | 'trains' | 'log'; null = pick automatically
+  ui.tab = null;          // 'routes' | 'trains' | 'log'; null = Rotalar
   ui.settings = false;
 
   const CSS = `
@@ -634,6 +697,7 @@
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 h2,h3,h4{margin:0;font:inherit}
 .card,.pill{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;-webkit-font-smoothing:antialiased}
+.card,.pill{position:relative;z-index:1}
 .card{width:min(410px,calc(100vw - 24px));max-height:min(760px,calc(100vh - 24px));display:flex;flex-direction:column;background:#fff;border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 20px 50px rgba(17,24,39,.22),0 2px 6px rgba(17,24,39,.08);overflow:hidden}
 .pill{display:flex;align-items:center;gap:10px;background:#111827;color:#fff;border:0;border-radius:999px;padding:10px 16px 10px 12px;box-shadow:0 10px 30px rgba(17,24,39,.3);cursor:pointer;font-weight:600}
 .pill small{font-weight:400;color:#d1d5db}
@@ -662,6 +726,28 @@ button{font:inherit}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .msg{margin-top:8px;font-size:12.5px;color:#4b5563}
 .msg.err{color:#b45309}
+.next.guide,.next.paused{background:#f9fafb;border-color:#e5e7eb}
+.next.paused .lab,.next.guide .lab{color:#374151}
+.ask{font-size:13.5px;color:#374151;margin:2px 0 10px}
+.ask b{display:block;font-size:16px;color:#111827;margin-bottom:2px}
+.steps{display:flex;gap:6px;list-style:none;margin:0 0 10px;padding:0;font-size:12px;color:#6b7280}
+.steps li{flex:1;display:flex;align-items:center;gap:6px}
+.steps i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:#e5e7eb;color:#374151}
+.steps .on{color:#111827;font-weight:600}
+.steps .on i{background:#e30a17;color:#fff}
+.steps .ok i{background:#0a8a4a;color:#fff}
+.do{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #fecaca;font-size:13px;color:#374151}
+.do b{display:block;font-size:15px;color:#111827;margin-bottom:2px}
+.do.go{background:#111827;border-color:#111827;color:#d1d5db}
+.do.go b{color:#fff;font-size:18px}
+.do.err{background:#fffbeb;border-color:#fde68a;color:#78350f}
+.do.err b{color:#78350f}
+kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-width:3px;border-radius:6px;padding:0 6px}
+.spot{position:fixed;z-index:0;pointer-events:none;border-radius:12px;box-shadow:0 0 0 4px #38d39f,0 0 0 200vmax rgba(17,24,39,.55)}
+.spot[hidden]{display:none}
+.tip{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);background:#38d39f;color:#052e16;padding:7px 14px;border-radius:10px;font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.tip.up{top:auto;bottom:calc(100% + 12px)}
+.tip kbd{border-color:#052e16}
 .tabs{display:flex;gap:4px;margin:12px 12px 0;padding:4px;background:#f3f4f6;border-radius:12px}
 .tab{flex:1;border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:13.5px;color:#4b5563;cursor:pointer}
 .tab[aria-selected=true]{background:#fff;color:#111827;box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -697,6 +783,12 @@ button{font:inherit}
 .row:hover{background:#f9fafb}
 .row.on{background:#fef2f2;border-color:#fecaca}
 .row.static{cursor:default}
+.row.dim{opacity:.5}
+.rng{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:12.5px;color:#4b5563}
+.rng.edit{display:block;padding:10px;border:1px solid #e5e7eb;border-radius:12px;background:#fff}
+.rng.edit label{display:inline-flex;flex-direction:column;gap:2px;margin:0 10px 8px 0;font-size:12px;color:#4b5563}
+.rng input{font:inherit;font-size:16px;padding:4px 6px;border:1px solid #d1d5db;border-radius:8px}
+.rng input:focus-visible{outline:2px solid #e30a17;outline-offset:2px}
 .box{width:20px;height:20px;border-radius:6px;border:2px solid #d1d5db;flex:none;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}
 .row.on .box{background:#e30a17;border-color:#e30a17}
 .row .tm{font-weight:700;font-variant-numeric:tabular-nums;flex:1}
@@ -715,7 +807,7 @@ button{font:inherit}
 
   // Shadow root layout: <style>, two live regions that stay put (so screen
   // readers hear what is written into them), and `view`, redrawn by render().
-  let host, root, view, liveEl, alertEl;
+  let host, root, view, liveEl, alertEl, spot;
   function ensurePanel() {
     if (host && document.body && document.body.contains(host)) return true;
     if (!document.body) return false;
@@ -730,8 +822,10 @@ button{font:inherit}
     liveEl.setAttribute('aria-live', 'polite');
     alertEl = h('div', 'sr');
     alertEl.setAttribute('role', 'alert');
+    spot = h('div', 'spot', '<div class="tip" aria-hidden="true"><b>Ara</b> · <kbd>Enter</kbd> tuşuna bas</div>');
+    spot.hidden = true;
     view = h('div');
-    root.append(liveEl, alertEl, view);
+    root.append(liveEl, alertEl, spot, view);
     document.body.appendChild(host);
     return true;
   }
@@ -772,7 +866,7 @@ button{font:inherit}
     e.preventDefault();
     ui.collapsed = false;
     savePrefs();
-    ui.focusKey = 'fill';
+    ui.focusKey = '@primary';   // the main button of the step you are on
     render();
   }, true);
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -788,9 +882,14 @@ button{font:inherit}
     return b;
   };
 
+  // The panel shows one step at a time:
+  //   start   nothing searched yet in this page: how it works
+  //   run     the searches: only the next one and what to do now
+  //   paused  searches on hold: routes, departures and history
+  //   done    every piece searched: routes, departures and history
   function model() {
-    const j = J();
-    const found = j && j.ticks.length ? findRoutes() : null;
+    const j = liveJ();
+    const found = j ? findRoutes() : null;
     const routes = found ? found.routes.slice().sort(SORTS[ui.sort].fn) : [];
     const ns = found ? nextSearch(found) : { next: null, left: 0 };
     let done = 0;
@@ -798,12 +897,17 @@ button{font:inherit}
       const st = found.stations;
       for (let i = 0; i < st.length - 1; i++) for (let k = i + 1; k < st.length; k++) if (store.searched[searchedKey(st[i], st[k], j.day)]) done++;
     }
-    return { j, found, routes, next: ns.next, left: ns.left, done };
+    const m = { j, found, routes, next: ns.next, left: ns.left, done };
+    m.phase = !j ? 'start' : !m.next ? 'done' : ui.paused ? 'paused' : 'run';
+    return m;
   }
 
   function render() {
     if (!ensurePanel()) { document.addEventListener('DOMContentLoaded', render, { once: true }); return; }
     const m = model();
+    // the next search goes into the form only while the searches run
+    if (m.phase === 'run' && !ui.collapsed && !ui.settings) maybeAutoFill(m.next);
+    if (m.phase !== 'run' && unwatch) unwatch();
     const prevBody = view.querySelector('.body');
     const scroll = prevBody ? prevBody.scrollTop : 0;
     // Focus is given back only if it was in the panel (or asked for): a
@@ -815,10 +919,17 @@ button{font:inherit}
     const body = draw(m);
     if (body) body.scrollTop = scroll;
     if (want) {
-      const el = [...view.querySelectorAll('[data-k]')].find((e) => e.dataset.k === want) || view.querySelector('.pill, h2');
+      const el = (want === '@primary' && (view.querySelector('.next .btn.primary') || view.querySelector('.next .btn'))) ||
+        [...view.querySelectorAll('[data-k]')].find((e) => e.dataset.k === want) || view.querySelector('.pill, h2');
       if (el) el.focus({ preventScroll: true });
     }
-    if (!ui.collapsed && !ui.settings && m.next) maybeAutoFill(m.next);
+    syncSpot();
+  }
+  // Redraw only the "what to do now" box (focus changes on ebilet's button).
+  function refreshDo() {
+    const old = view && view.querySelector('.next .do');
+    if (old) old.replaceWith(doBox());
+    syncSpot();
   }
 
   function draw(m) {
@@ -833,8 +944,17 @@ button{font:inherit}
       card.appendChild(b);
       return b;
     }
-    if (m.j && m.j.ticks.length) card.appendChild(nextCard(m));
-    const tab = ui.tab || (m.j && m.j.ticks.length ? 'routes' : 'trains');
+    card.appendChild(nextCard(m));
+    if (m.phase === 'start') {
+      const v = seatsBlock(h('div'));
+      if (!v.childNodes.length) return null;
+      const b = h('div', 'body');
+      b.appendChild(v);
+      card.appendChild(b);
+      return b;
+    }
+    if (m.phase === 'run') return null;   // while searching, only the next step
+    const tab = ui.tab || 'routes';
     const tabs = h('div', 'tabs');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Panel bölümleri');
@@ -869,7 +989,8 @@ button{font:inherit}
   function pill(m) {
     const prices = m.routes.map((r) => r.price).filter((p) => p != null);
     const cheapest = prices.length ? ` · en ucuz ${fmtPrice(Math.min(...prices))}` : '';
-    const sub = !m.j ? 'hazır' : m.routes.length ? `${m.routes.length} rota${cheapest}` : m.next ? 'aramalar sürüyor' : 'yer yok';
+    const sub = { start: 'hazır' }[m.phase] ||
+      (m.routes.length ? `${m.routes.length} rota${cheapest}` : { done: 'yer yok', paused: 'duraklatıldı' }[m.phase] || 'aramalar sürüyor');
     return button(`Bilet Bul <small>${esc(sub)}</small>`, 'pill', () => { ui.collapsed = false; savePrefs(); render(); },
       { 'aria-expanded': 'false', title: 'Bilet Bul panelini aç (Alt+Shift+K)', 'data-k': 'pill' });
   }
@@ -888,26 +1009,137 @@ button{font:inherit}
     return hd;
   }
 
+  const STEPS = ['Yolculuğu ara', 'Parçaları Enter ile ara', 'Rotayı seç'];
+  function steps(n) {
+    const ol = h('ol', 'steps', STEPS.map((t, i) => `<li class="${i + 1 < n ? 'ok' : i + 1 === n ? 'on' : ''}"${i + 1 === n ? ' aria-current="step"' : ''}><i aria-hidden="true">${i + 1 < n ? '✓' : i + 1}</i>${t}</li>`).join(''));
+    ol.setAttribute('aria-label', 'Adımlar');
+    return ol;
+  }
+  const routeOf = (a, b) => `${esc(title(nameOf(a)))} → ${esc(title(nameOf(b)))}`;
+  const progress = (m, total) => `<div class="bar" role="progressbar" aria-label="Arama ilerlemesi" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${m.done}" aria-valuetext="${m.done} / ${total} arama yapıldı"><i style="width:${total ? Math.round((m.done / total) * 100) : 100}%"></i></div>`;
+
+  // What to do right now, while the searches run.
+  function doBox() {
+    const f = ui.fill, j = liveJ();
+    const day = j ? esc(fmtDay(j.day)) : '';
+    const box = (cls, head, text) => h('div', 'do' + (cls ? ' ' + cls : ''), `<b>${head}</b>${text}`);
+    if (ui.fillMsg) return box('err', 'Bu arama sayılmadı', esc(ui.fillMsg));
+    if (!f) return box('', 'Sıradaki aramayı yap', `“Formu doldur”a bas ya da ebilet'te bu iki istasyonu seçip ara. Tarih ${day} olmalı.`);
+    if (f.st === 'filling') return box('', 'Bekle…', 'Sıradaki arama ebilet\'in formuna yazılıyor.');
+    if (f.st === 'searching') return box('', 'Aranıyor…', 'Sonuç gelince sıradaki arama forma yazılır.');
+    if (f.st === 'failed') return box('err', 'Bu aramayı elle yap', `Form doldurulamadı. ebilet'te ${routeOf(f.a, f.b)} seç, tarih ${day}, sonra Ara'ya bas.`);
+    if (f.away) return box('', 'Şimdi ebilet\'te Ara\'ya bas', `Form hazır, tarih ${day} olmalı. Ara düğmesine tıkla ya da “Formu doldur” ile yeniden seç.`);
+    return box('go', 'Şimdi <kbd>Enter</kbd> tuşuna bas', `Form hazır ve ebilet'te Ara düğmesi seçili. Tarih ${day} olmalı.`);
+  }
+
+  function pause() {
+    Object.assign(ui, { paused: true, fill: null, fillMsg: '', lastFilledKey: null, tab: null, focusKey: 'pause' });
+    render();
+    announce('Aramalar duraklatıldı. Rotalara, seferlere ve geçmişe bakabilirsin; sürdürmek için Devam et.');
+  }
+  function resume() {
+    Object.assign(ui, { paused: false, fillMsg: '', focusKey: 'pause' });
+    render();
+  }
+
+  // The departure-time range: the searches hold while it is edited.
+  function editRange() {
+    const j = J(), deps = Object.values(j.deps).filter((x) => x != null).sort((x, y) => x - y);
+    const r = j.range || { from: deps.length ? fmtTime(deps[0]) : '06:00', to: deps.length ? fmtTime(deps[deps.length - 1]) : '23:59' };
+    Object.assign(ui, { rangeEdit: { from: r.from, to: r.to, was: ui.paused }, paused: true, fill: null, fillMsg: '', lastFilledKey: null, focusKey: 'rf' });
+    render();
+  }
+  function setRange(r) {
+    J().range = r;
+    J().ts = Date.now();
+    Object.assign(ui, { rangeEdit: null, paused: false, fill: null, fillMsg: '', lastFilledKey: null, focusKey: '@primary' });
+    save(); render();
+    const m = model();
+    announce(`Kalkış saati: ${rangeText(r)}. ${m.routes.length ? `${m.routes.length} rota.` : 'Henüz rota yok.'}${m.next ? ` Sıradaki arama: ${title(nameOf(m.next.a))} → ${title(nameOf(m.next.b))}.` : ''}`);
+  }
+  function rangeBox(m) {
+    const e = ui.rangeEdit;
+    if (!e) {
+      const d = h('div', 'rng', `<span>Kalkış saati: <b>${esc(rangeText(m.j.range))}</b></span>`);
+      d.appendChild(button(m.j.range ? 'Değiştir' : 'Aralık seç', 'btn link', editRange, { 'data-k': 'range', 'aria-label': `Kalkış saati aralığı: ${rangeText(m.j.range)}. ${m.j.range ? 'Değiştir' : 'Aralık seç'}` }));
+      return d;
+    }
+    const f = h('div', 'rng edit');
+    f.setAttribute('role', 'group');
+    f.setAttribute('aria-label', 'Kalkış saati aralığı');
+    const time = (k, label) => {
+      const l = h('label', null, `<span>${label}</span>`);
+      const i = document.createElement('input');
+      i.type = 'time'; i.value = e[k]; i.dataset.k = k === 'from' ? 'rf' : 'rt';
+      i.addEventListener('input', () => { e[k] = i.value; });
+      l.appendChild(i);
+      return l;
+    };
+    f.append(time('from', 'En erken'), time('to', 'En geç'));
+    const a = h('div', 'acts');
+    a.appendChild(button('Uygula', 'btn primary', () => { if (e.from && e.to) setRange({ from: e.from, to: e.to }); }, { 'data-k': 'range-ok' }));
+    a.appendChild(button('Tüm gün', 'btn', () => setRange(null)));
+    a.appendChild(button('Vazgeç', 'btn', () => { Object.assign(ui, { paused: e.was, rangeEdit: null, focusKey: 'range' }); render(); }));
+    f.appendChild(a);
+    return f;
+  }
+
   function nextCard(m) {
     const total = m.done + m.left;
-    const pct = total ? Math.round((m.done / total) * 100) : 100;
-    const c = h('div', 'next' + (m.next ? '' : ' done'));
-    if (m.next) {
+    if (m.phase === 'start') {
+      const c = h('div', 'next guide');
+      c.appendChild(steps(1));
+      const ls = state.lastSearch;
+      if (ls && !ls.trains.length) {
+        c.appendChild(h('div', 'ask', `<b>Sefer bulunamadı</b>${esc(fmtDay(ls.day))} günü ${routeOf(ls.a, ls.b)} arasında sefer yok. Başka bir gün ya da yakın bir istasyon dene.`));
+        return c;
+      }
+      c.appendChild(h('div', 'ask', '<b>ebilet\'te yolculuğunu ara</b>Nereden, nereye ve tarihi seç, Ara\'ya bas.'));
+      c.appendChild(h('div', 'msg', 'Script o günün bütün kalkışlarına bakar. Dolu trenler için ara istasyonları sırayla forma yazar, ' +
+        'her birinde sen Enter tuşuna basarsın. Belirli bir saat aralığı istersen sonra seçebilirsin.'));
+      return c;
+    }
+    if (m.phase === 'run') {
+      const c = h('div', 'next');
       c.innerHTML = `<div class="lab">Sıradaki arama · ${m.done + 1} / ${total}</div>` +
-        `<div class="route">${esc(title(nameOf(m.next.a)))} → ${esc(title(nameOf(m.next.b)))}</div>` +
-        `<div class="bar" role="progressbar" aria-label="Arama ilerlemesi" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${m.done}" aria-valuetext="${m.done} / ${total} arama yapıldı"><i style="width:${pct}%"></i></div>`;
+        `<div class="route">${routeOf(m.next.a, m.next.b)}</div>` + progress(m, total);
+      c.appendChild(doBox());
       const a = h('div', 'acts');
-      a.appendChild(button('Formu doldur', 'btn primary', () => { ui.lastFilledKey = `${m.next.a}>${m.next.b}|${m.j.day}`; prefill(m.next.a, m.next.b); }, { 'data-k': 'fill' }));
-      a.appendChild(button('Atla', 'btn', () => { store.searched[searchedKey(m.next.a, m.next.b, m.j.day)] = Date.now(); ui.fillMsg = ''; save(); render(); }));
+      a.appendChild(button('Formu doldur', 'btn' + (CFG.autoFill ? '' : ' primary'),
+        () => { ui.lastFilledKey = `${m.next.a}>${m.next.b}|${m.j.day}`; prefill(m.next.a, m.next.b); }, { 'data-k': 'fill' }));
+      a.appendChild(button('Atla', 'btn', () => {
+        store.searched[searchedKey(m.next.a, m.next.b, m.j.day)] = Date.now();
+        ui.fillMsg = ''; ui.fill = null; save(); render();
+      }, { title: 'Bu aramayı yapmadan geç' }));
+      a.appendChild(button('Duraklat', 'btn', pause, { 'data-k': 'pause', title: 'Rotalara, seferlere ve geçmişe bak' }));
       c.appendChild(a);
-      c.appendChild(h('div', 'msg' + (/yanıt vermedi|bulunamadı/.test(ui.fillMsg) ? ' err' : ''),
-        esc(ui.fillMsg || 'Form dolunca ebilet\'te Enter tuşuna bas; sonuç kendiliğinden okunur.')));
-    } else {
-      c.innerHTML = `<div class="lab">Tüm aramalar tamam · ${total}</div><div class="bar" aria-hidden="true"><i style="width:100%"></i></div>`;
+      c.appendChild(rangeBox(m));
+      const prices = m.routes.map((r) => r.price).filter((p) => p != null);
+      c.appendChild(h('div', 'msg', m.routes.length
+        ? `${m.routes.length} rota bulundu${prices.length ? ` · en ucuz ${fmtPrice(Math.min(...prices))}` : ''}. Görmek için Duraklat'a bas.`
+        : 'Henüz rota yok; her aramadan sonra yeniden hesaplanır.'));
+      return c;
+    }
+    if (m.phase === 'paused') {
+      const c = h('div', 'next paused');
+      c.innerHTML = `<div class="lab">Duraklatıldı · ${m.done} / ${total} arama yapıldı</div>` + progress(m, total);
+      if (!ui.rangeEdit) {
+        const a = h('div', 'acts');
+        a.appendChild(button('Devam et', 'btn primary', resume, { 'data-k': 'pause' }));
+        c.appendChild(a);
+        c.appendChild(h('div', 'msg', `Sıradaki arama: ${routeOf(m.next.a, m.next.b)}`));
+      }
+      c.appendChild(rangeBox(m));
+      return c;
+    }
+    const c = h('div', 'next done');
+    c.innerHTML = `<div class="lab">Tüm aramalar tamam · ${total}</div><div class="bar" aria-hidden="true"><i style="width:100%"></i></div>`;
+    if (!ui.rangeEdit) {
       const a = h('div', 'acts');
       a.appendChild(button('Hepsini yeniden kontrol et', 'btn', recheckAll, { 'data-k': 'fill' }));
       c.appendChild(a);
     }
+    c.appendChild(rangeBox(m));
     return c;
   }
 
@@ -921,33 +1153,10 @@ button{font:inherit}
   /* ---------- Rotalar ---------- */
   function routesView(m) {
     const v = h('div');
-    if (!m.j || !m.j.ticks.length) {
-      v.appendChild(h('div', 'empty', '<b>Henüz yolculuk seçilmedi</b>Yolculuğunu ara, sonra <b style="display:inline">Seferler</b> sekmesinde ilgilendiğin kalkış saatlerine tik at.'));
-      if (state.lastSearch) v.appendChild(button('Seferlere git', 'btn primary', () => { ui.tab = 'trains'; render(); }));
-      return v;
-    }
-    v.appendChild(h('h3', 'sec', 'Hedefler'));
-    const w = CFG.windowMin * 60000;
-    for (const id of m.j.ticks.slice().sort((x, y) => (tickDep(x) || 0) - (tickDep(y) || 0))) {
-      const t0 = tickDep(id);
-      const mine = m.routes.filter((r) => r.legs.some((l) => l.train === id) || (t0 != null && Math.abs(r.dep - t0) <= w));
-      let st;
-      if (mine.length) {
-        const b = mine[0];
-        const how = b.tickets === 1 ? 'tek bilet' : b.changes ? `${b.tickets} bilet, ${b.changes} aktarma` : `${b.tickets} bilet, aynı tren`;
-        st = `<span class="ok"><b>${fmtPrice(b.price)}</b> · ${b.dep !== t0 ? `kalkış ${fmtTime(b.dep)}, ` : ''}varış ${fmtTime(b.arr)}</span><br><span class="wait">${how}${mine.length > 1 ? ` · +${mine.length - 1} seçenek` : ''}</span>`;
-      } else if (m.next) st = '<span class="wait">aramalar sürüyor…</span>';
-      else st = '<span class="bad">şu an yer yok</span>';
-      const row = h('div', 'target', `<span class="tm">${fmtTime(t0)}</span><span class="st">${st}</span>`);
-      const rm = `${fmtTime(t0)} hedefini kaldır`;
-      row.appendChild(button('✕', 'icon', () => removeTick(id), { 'aria-label': rm, title: rm, 'data-k': 'rm:' + id }));
-      v.appendChild(row);
-    }
-
     if (!m.routes.length) {
-      if (m.next) v.appendChild(h('div', 'empty', '<b>Rotalar aramalarla birlikte gelecek</b>Üstteki kutudaki aramayı yap; her sonuçtan sonra liste güncellenir.'));
+      if (m.next) v.appendChild(h('div', 'empty', '<b>Henüz rota yok</b>Devam et\'e bas, kalan aramaları yap; her sonuçtan sonra liste güncellenir.'));
       else v.appendChild(h('div', 'warnbox',
-        '<b>Seçili saatler için şu an yer yok</b>Tüm parçalar arandı, satılabilir koltuk kalmamış. Başka saatlere tik atabilir, ' +
+        `<b>${m.j.range ? 'Bu saat aralığında' : 'Bu gün'} şu an yer yok</b>Tüm parçalar arandı, satılabilir koltuk kalmamış. ${m.j.range ? 'Saat aralığını genişletebilir, başka bir günü arayabilir' : 'Başka bir günü arayabilir'}, ` +
         'ebilet\'te seferin yanındaki 🔔 zil ile TCDD\'nin boş yer bildirimini açabilir ya da bir süre sonra “Hepsini yeniden kontrol et”e basabilirsin.'));
       return v;
     }
@@ -989,68 +1198,38 @@ button{font:inherit}
     return c;
   }
 
-  function removeTick(id) { dropTick(id); save(); render(); }
-
   /* ---------- Seferler ---------- */
+  // A departure of a search, with its free seats.
+  function trainRow(t, ls, dim) {
+    const p = seatsOf(store.pairs[pairKey(t.id, ls.a, ls.b)]) || {};
+    const row = h('div', 'row static' + (dim ? ' dim' : ''));
+    row.appendChild(h('span', 'tm', `${fmtTime(depOf(t))} → ${fmtTime(arrOf(t))}`));
+    row.appendChild(p.usable > 0
+      ? h('span', 'badge free', `${p.usable} boş · ${fmtPrice(p.price)}`)
+      : h('span', 'badge full', 'dolu'));
+    return row;
+  }
+  const byDep = (trains) => trains.slice().sort((x, y) => (depOf(x) || 0) - (depOf(y) || 0));
+
   function trainsView() {
     const v = h('div');
-    const ls = state.lastSearch;
-    if (!ls) {
+    const ls = state.lastSearch, j = liveJ();
+    if (!ls || !j) {
       v.appendChild(h('div', 'empty', '<b>Arama bekleniyor</b>ebilet\'te gitmek istediğin iki istasyonu ve tarihi seçip ara. Seferler burada listelenecek.'));
       return seatsBlock(v);
     }
-    const tickable = isJourneySearch(ls);
-    const wrongDay = J() && J().day !== ls.day;
-    v.appendChild(h('h3', 'sec', `Son arama: ${esc(title(nameOf(ls.a)))} → ${esc(title(nameOf(ls.b)))} · ${esc(fmtDay(ls.day))}`));
-    if (wrongDay) {
-      v.appendChild(h('div', 'warnbox', `<b>Farklı gün</b>Bu arama ${esc(fmtDay(ls.day))} için, yolculuğun ${esc(fmtDay(J().day))}. Formdaki tarihi düzeltip tekrar ara.`));
-    } else if (!tickable) {
-      v.appendChild(h('div', 'note', 'Bu bir ara parça araması; sonuçlar rotalara eklendi.'));
-    }
+    const own = sameJourney(ls);
+    v.appendChild(h('h3', 'sec', `Son arama: ${routeOf(ls.a, ls.b)} · ${esc(fmtDay(ls.day))}`));
+    if (own) v.appendChild(h('div', 'note', j.range
+      ? `Kalkışı ${esc(rangeText(j.range))} olan seferler hesaba katılıyor; soluk olanlar aralığın dışında.`
+      : 'Bütün seferler hesaba katılıyor. Dolu olanlar için ara istasyonlardan rota aranır.'));
+    else if (partOfJourney(ls)) v.appendChild(h('div', 'note', 'Bu bir ara parça araması; sonuçlar rotalara eklendi.'));
+    else if (onJourneyLine(ls)) v.appendChild(h('div', 'warnbox', `<b>Farklı gün</b>Bu arama ${esc(fmtDay(ls.day))} için, yolculuğun ${esc(fmtDay(j.day))}. Formdaki tarihi düzeltip tekrar ara.`));
     if (!ls.trains.length) {
-      v.appendChild(h('div', 'warnbox', tickable && !J()
-        ? '<b>Sefer bulunamadı</b>Bu tarihte bu iki istasyon arasında sefer yok. Başka bir gün ya da yakın bir istasyon dene.'
-        : '<b>Bu parçada sefer yok</b>Rota hesabında atlandı.'));
+      v.appendChild(h('div', 'warnbox', '<b>Bu parçada sefer yok</b>Rota hesabında atlandı.'));
       return seatsBlock(v);
     }
-    if (tickable && !wrongDay) {
-      v.appendChild(h('div', 'note', 'Gitmek istediğin saatlere tik at; dolu olanlar için ara istasyonlardan rota aranır.'));
-    }
-    const ticks = new Set(J() ? J().ticks : []);
-    for (const t of ls.trains.slice().sort((x, y) => (depOf(x) || 0) - (depOf(y) || 0))) {
-      const p = seatsOf(store.pairs[pairKey(t.id, ls.a, ls.b)]) || {};
-      const on = ticks.has(t.id);
-      const can = tickable && !wrongDay;
-      const row = h('div', 'row' + (on ? ' on' : '') + (can ? '' : ' static'));
-      if (can) {
-        row.setAttribute('role', 'checkbox');
-        row.setAttribute('aria-checked', String(on));
-        row.tabIndex = 0;
-        row.dataset.k = 'row:' + t.id;
-        const box = h('span', 'box', on ? '✓' : '');
-        box.setAttribute('aria-hidden', 'true');
-        row.appendChild(box);
-        row.addEventListener('click', () => toggleTick(t));
-        row.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTick(t); } });
-      }
-      row.appendChild(h('span', 'tm', `${fmtTime(depOf(t))} → ${fmtTime(arrOf(t))}`));
-      row.appendChild(p.usable > 0
-        ? h('span', 'badge free', `${p.usable} boş · ${fmtPrice(p.price)}`)
-        : h('span', 'badge full', 'dolu'));
-      v.appendChild(row);
-    }
-    if (tickable && !wrongDay) {
-      const untick = ls.trains.filter((t) => !ticks.has(t.id));
-      if (untick.length) {
-        const a = h('div', 'acts');
-        a.style.marginTop = '8px';
-        a.appendChild(button('Dolu olanların hepsini seç', 'btn', () => {
-          for (const t of untick) { const p = seatsOf(store.pairs[pairKey(t.id, ls.a, ls.b)]) || {}; if (!(p.usable > 0)) addTick(t); }
-          save(); render();
-        }));
-        v.appendChild(a);
-      }
-    }
+    for (const t of byDep(ls.trains)) v.appendChild(trainRow(t, ls, own && !inRange(depOf(t), j.range)));
     return seatsBlock(v);
   }
 
@@ -1081,7 +1260,7 @@ button{font:inherit}
       if (e.kind === 'ok') res = e.free ? `${e.n} tren · <span class="ok">yer olan: ${e.free}</span>` : `${e.n} tren · <span class="wait">hepsi dolu</span>`;
       else if (e.kind === 'empty') res = '<span class="bad">sefer yok</span>';
       else res = `<span class="bad">hata (HTTP ${esc(e.status)})</span>`;
-      const other = J() && e.day !== J().day ? ` <span class="wait">· ${esc(fmtDay(e.day))}</span>` : '';
+      const other = liveJ() && e.day !== liveJ().day ? ` <span class="wait">· ${esc(fmtDay(e.day))}</span>` : '';
       const d = h('div', 'log', `<span class="w">${fmtTime(e.ts)}</span>${esc(title(nameOf(e.a)))} → ${esc(title(nameOf(e.b)))}${other}<br><span style="padding-left:44px;display:inline-block">${res}</span>`);
       for (const c of (e.changes || []).slice(0, 5)) {
         const up = c.to > c.from;
@@ -1108,7 +1287,6 @@ button{font:inherit}
       l.appendChild(i);
       v.appendChild(l);
     };
-    num('windowMin', 'Saat penceresi (dk)', 'Tik attığın kalkışın bu kadar öncesi/sonrası da sayılır', 0, 360);
     num('minTransferMin', 'En az aktarma süresi (dk)', 'Başka trene geçerken gereken süre', 0, 120);
     num('maxWaitMin', 'En çok bekleme (dk)', 'Bir istasyonda beklenebilecek en uzun süre', 15, 720);
     const check = (key, label, hint, after) => {
@@ -1135,7 +1313,8 @@ button{font:inherit}
     a.appendChild(button('Bitti', 'btn primary', () => { ui.settings = false; render(); }));
     a.appendChild(button('Tüm verileri sil', 'btn', () => {
       store.pairs = {}; store.searched = {}; store.journey = null; store.log = [];
-      state.lastSearch = null; ui.fillMsg = ''; ui.lastFilledKey = null; ui.settings = false;
+      state.lastSearch = null; ui.settings = false;
+      Object.assign(ui, { fillMsg: '', lastFilledKey: null, live: false, paused: false, fill: null, rangeEdit: null, tab: null });
       save(); render();
       announce('Tüm veriler silindi.');
     }));
@@ -1148,5 +1327,5 @@ button{font:inherit}
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet-bul] v0.10.1 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet-bul] v0.11.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

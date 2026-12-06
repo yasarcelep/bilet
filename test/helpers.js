@@ -253,19 +253,33 @@ function clickText(win, sel, label) {
   if (!el) throw new Error(`no ${sel} with "${label}" — panel: ${text(win)}`);
   el.click();
 }
-const openTab = (win, label) => clickText(win, '.tab', label);
+/** The step the panel is on: start, run, paused or done. */
+function phase(win) {
+  const n = root(win).querySelector('.next');
+  if (!n) return null;
+  for (const p of ['guide', 'paused', 'done']) if (n.classList.contains(p)) return p === 'guide' ? 'start' : p;
+  return 'run';
+}
+/** Open a tab; while the searches run there are none, so pause first. */
+function openTab(win, label) {
+  if (phase(win) === 'run') pause(win);
+  clickText(win, '.tab', label);
+}
+/** "Duraklat" while the searches run (the tabs come back). */
+function pause(win) { clickText(win, '.next .btn', 'Duraklat'); }
+function resume(win) { clickText(win, '.next .btn', 'Devam et'); }
 
 /** The Seferler row whose departure is "HH:MM". */
 const rowAt = (win, t) => all(win, '.row').find((r) => textOf(r.querySelector('.tm')).startsWith(t));
 
-/** Tick departures in the Seferler tab by their "HH:MM" start time. */
-function tick(win, ...times) {
-  openTab(win, 'Seferler');
-  for (const t of times) {
-    const row = rowAt(win, t);
-    if (!row) throw new Error(`no departure ${t} — panel: ${text(win)}`);
-    row.click();
-  }
+/** Set the departure-time range ("HH:MM", "HH:MM"); no arguments: all day. */
+function setRange(win, from, to) {
+  root(win).querySelector('[data-k=range]').click();
+  if (from == null) return clickText(win, '.rng .btn', 'Tüm gün');
+  const [f, t] = all(win, '.rng input[type=time]');
+  f.value = from; f.dispatchEvent(new win.Event('input'));
+  t.value = to; t.dispatchEvent(new win.Event('input'));
+  clickText(win, '.rng .btn', 'Uygula');
 }
 
 /** The next search the panel asks for, as ["FROM", "TO"] keys, or null. */
@@ -291,16 +305,20 @@ async function runAllSearches(win, server, limit = 20) {
 
 /** Route cards as plain objects, in the order shown (all of them, not only the first five). */
 function routes(win) {
+  const running = phase(win) === 'run';
+  if (running) pause(win);
   openTab(win, 'Rotalar');
   const more = all(win, '.btn').find((b) => textOf(b).startsWith('Tüm rotalar'));
   if (more) more.click();
-  return all(win, '.rc').map((c) => ({
+  const out = all(win, '.rc').map((c) => ({
     price: textOf(c.querySelector('.price')),
     times: textOf(c.querySelector('.times')),
     meta: textOf(c.querySelector('.meta')),
     transfers: [...c.querySelectorAll('.xfer')].map(textOf),
     text: textOf(c),
   }));
+  if (running) resume(win);
+  return out;
 }
 
 async function waitFor(fn, what, ms = 4000) {
@@ -316,5 +334,5 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 module.exports = {
   ST, DAY_API, NEXT_DAY_API, startServer, openPage, snapshotStorage, search,
-  root, text, textOf, rowAt, all, clickText, openTab, tick, nextSearch, runAllSearches, routes, waitFor, sleep, norm,
+  root, text, textOf, rowAt, all, clickText, phase, openTab, pause, resume, setRange, nextSearch, runAllSearches, routes, waitFor, sleep, norm,
 };

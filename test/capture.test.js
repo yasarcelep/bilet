@@ -38,7 +38,6 @@ describe('yakalama ve ayrıştırma', () => {
     };
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ'); // every train: 0 economy, 2 wheelchair at ₺99
-    H.tick(win, '18:30');
     setDsb(win, true);
     H.openTab(win, 'Seferler');
     for (const r of H.all(win, '.row')) assert.match(H.textOf(r), /2 boş · ₺99$/, 'no new search needed');
@@ -46,6 +45,7 @@ describe('yakalama ve ayrıştırma', () => {
     assert.match(H.text(win, '[role=tabpanel]'), /Tekerlekli Sandalye ₺99/i, 'the route names the class');
     // survives a reload, and turning it off restores the old counts
     const again = await H.openPage(server, { storage: H.snapshotStorage(win) });
+    await H.search(again, server, 'ANK', 'BOZ');
     assert.ok(H.routes(again).some((r) => r.price === '₺99'), 'still counted after reload');
     setDsb(again, false);
     assert.deepEqual(H.routes(again), [], 'off again: no seats, no routes');
@@ -54,7 +54,6 @@ describe('yakalama ve ayrıştırma', () => {
   it('engelli koltuğu ayarı kapalıyken eski davranış: hiçbir rota DSB kullanmaz', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     await H.runAllSearches(win, server);
     assert.doesNotMatch(H.text(win), /Tekerlekli/i);
   });
@@ -76,24 +75,24 @@ describe('yakalama ve ayrıştırma', () => {
       x.onload = () => setTimeout(resolve, 20);
       x.send('{}');
     });
-    H.openTab(win, 'Seferler');
-    assert.ok(H.text(win).includes('Arama bekleniyor'));
+    assert.equal(win.__tcddSplit.lastSearch, null);
+    assert.equal(H.phase(win), 'start');
+    assert.equal(win.__tcddSplit.store.log.length, 0);
   });
 
   it('"sefer yok" (HTTP 400, kod 604) yanıtını boş sonuç olarak kaydeder', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'ERY');
-    H.openTab(win, 'Seferler');
-    assert.ok(H.text(win).includes('Sefer bulunamadı'));
-    H.openTab(win, 'Geçmiş');
-    assert.match(H.text(win), /Ankara Gar → Eryaman YHT sefer yok/);
+    assert.equal(H.phase(win), 'start', 'nothing to search for a trip without trains');
+    assert.match(H.text(win, '.next'), /Sefer bulunamadı 6 Aralık günü Ankara Gar → Eryaman YHT arasında sefer yok/);
+    assert.equal(win.__tcddSplit.lastSearch.trains.length, 0);
+    assert.equal(win.__tcddSplit.store.log.length, 1);
   });
 
   it('başka hatalarda mesaj gösterir ve geçmişe hata olarak yazar', async () => {
     server.scenario.failOnce.add('ANK>ESK');
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     const status = await H.search(win, server, 'ANK', 'ESK');
     assert.equal(status, 500);
     assert.match(H.text(win, '.next'), /Site bu aramaya yanıt vermedi \(HTTP 500 — Internal error\)/);

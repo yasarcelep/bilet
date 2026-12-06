@@ -56,11 +56,14 @@ Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık o
 
 ## Kullanım
 
-1. ebilet'te yolculuğunu her zamanki gibi ara, ör. Ankara Gar → Bozüyük YHT.
-2. Panelde **Seferler** sekmesini aç, gitmek istediğin kalkış saatlerine tik at. "Dolu olanların hepsini seç" tüm dolu seferleri birden ekler.
-3. Paneldeki kutu sıradaki aramayı gösterir ve forma yazar. **Enter tuşuna bas.** Sonuç kendiliğinden okunur, sıradaki arama gelir.
-4. **Rotalar** sekmesi her aramadan sonra güncellenir. En ucuz, en erken varış ya da en az bilete göre sıralayabilirsin.
-5. Almadan önce rotanın altındaki **Tekrar kontrol et** ile koltukların hâlâ boş olduğunu doğrula. 20 dakikadan eski bilgiler uyarıyla gösterilir.
+1. ebilet'te yolculuğunu her zamanki gibi ara, ör. Ankara Gar → Bozüyük YHT. Panel o günün **bütün kalkışlarına** bakar; saat seçmen gerekmez.
+2. Paneldeki kutu sıradaki ara parçayı gösterir, forma yazar ve ebilet'in Ara düğmesini öne çıkarır (sayfanın geri kalanı kararır). **Enter tuşuna bas.** Sonuç kendiliğinden okunur, sıradaki arama gelir.
+3. Aramalar sürerken panel yalnız sıradaki adımı gösterir. **Duraklat** ile istediğin an Rotalar, Seferler ve Geçmiş sekmelerine bakabilir, **Devam et** ile sürdürebilirsin.
+4. Belirli saatlerde gitmek istiyorsan **Kalkış saati → Aralık seç** ile en erken ve en geç kalkışı gir. Yalnız o aralıkta kalkan ilk biletler sayılır; **Tüm gün** ile geri alınır. Aralığı değiştirmek yeni arama gerektirmez.
+5. **Rotalar** sekmesi her aramadan sonra güncellenir. En ucuz, en erken varış ya da en az bilete göre sıralayabilirsin.
+6. Almadan önce rotanın altındaki **Tekrar kontrol et** ile koltukların hâlâ boş olduğunu doğrula. 20 dakikadan eski bilgiler uyarıyla gösterilir.
+
+Sayfa açılınca panel formu doldurmaz, kendiliğinden bir şey aramaz. Yarım kalan bir yolculuk, aynı aramayı yeniden yaptığında kaldığı yerden sürer; yapılmış aramalar tekrar istenmez.
 
 **Geçmiş** sekmesi yapılan aramaları ve aradaki değişiklikleri gösterir (ör. "0 → 2 boş · yer açıldı"). Bir aramayı yapmak istemezsen **Atla**'ya bas.
 
@@ -72,7 +75,6 @@ Paneldeki ⚙ ile açılır. Ayarlar tarayıcıda saklanır.
 
 | Ayar | Varsayılan | Anlamı |
 |---|---|---|
-| Saat penceresi | 120 dk | Tik attığın kalkışın bu kadar öncesindeki ve sonrasındaki trenler de ilk bilet olabilir |
 | En az aktarma süresi | 10 dk | Başka trene geçerken gereken en kısa süre |
 | En çok bekleme | 240 dk | Bir istasyonda beklenebilecek en uzun süre |
 | Sıradaki aramayı forma yaz | açık | Her aramadan sonra formu otomatik doldurur |
@@ -85,8 +87,8 @@ Paneldeki ⚙ ile açılır. Ayarlar tarayıcıda saklanır.
 
 Panel klavyeyle, ekran okuyucuyla ve sesle kullanılabilir.
 
-- **Klavye.** `Alt` + `Shift` + `K` paneli açar (küçültülmüşse de) ve odağı "Formu doldur"a getirir. Sekmeler arasında ok tuşları, `Home` ve `End` ile geçilir. Sefer satırları `Boşluk` ile işaretlenir. Panel her aramada yeniden çizilse de odak aynı düğmede kalır; ebilet formundaki odağı da çalmaz.
-- **Ekran okuyucu.** Her aramanın sonucu sessizce duyurulur: "Ankara Gar → Bozüyük YHT: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: …". Hatalar acil duyuru (`role="alert"`) olarak okunur. Sekmeler, ilerleme çubuğu ve işaret kutuları ARIA ile tanımlıdır.
+- **Klavye.** `Alt` + `Shift` + `K` paneli açar (küçültülmüşse de) ve odağı "Formu doldur"a getirir. Sekmeler arasında ok tuşları, `Home` ve `End` ile geçilir. Kalkış saati aralığı iki saat kutusuyla girilir. Panel her aramada yeniden çizilse de odak aynı düğmede kalır; ebilet formundaki odağı da çalmaz.
+- **Ekran okuyucu.** Her aramanın sonucu sessizce duyurulur: "Ankara Gar → Bozüyük YHT: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: …". Hatalar acil duyuru (`role="alert"`) olarak okunur. Sekmeler, ilerleme çubuğu ve saat aralığı grubu ARIA ile tanımlıdır.
 - **Sesli bildirim.** Ayarlardan açılırsa aynı duyurular tarayıcının konuşma sentezi ile okunur. Yalnızca cihazda çalışan (`localService`) bir Türkçe ses kullanılır; metin hiçbir sunucuya gitmez. Böyle bir ses yoksa ayarlarda bunu söyler ve konuşmaz.
 - **Sesle kontrol.** Düğmelerin erişilebilir adı ekranda yazanı içerir. macOS Sesle Denetim, Windows Sesli Erişim ya da Android Voice Access ile "Formu doldur'a tıkla" gibi komutlar çalışır. Script kendi ses tanıması yapmaz: tarayıcıların konuşma tanıma API'si sesi bir sunucuya gönderiyor.
 
@@ -114,17 +116,17 @@ Testler scripti değiştirmeden çalıştırır. Yerel bir sunucu ebilet'in `tra
 | Dosya | Kapsam |
 |---|---|
 | `capture.test.js` | Yanıtların yakalanması, DSB koltukları ve ayarı, fiyatlar, "sefer yok" (HTTP 400 / 604), hatalar, fetch |
-| `routes.test.js` | Aynı trende koltuk değiştirme, aktarma ve bekleme, sıralama, ayarların etkisi, birden çok hedef |
-| `flow.test.js` | Arama sırası, siteye istek atmaması, Atla, yenileme sonrası kalıcılık, tekrar kontrol, değişiklik takibi, ilerleme sayacı |
-| `prefill.test.js` | Forma yazma, Ara'ya odaklanma ama basmama, sıradakine geçme, sıfırlanan formu yeniden doldurma |
-| `ui.test.js` | Boş durumlar, tik atma, küçültme, ayarların kalıcılığı, veri silme, hata olmaması |
+| `routes.test.js` | Aynı trende koltuk değiştirme, aktarma ve bekleme, sıralama, ayarların etkisi, kalkış saati aralığı |
+| `flow.test.js` | Arama sırası, siteye istek atmaması, Atla, yenileme sonrası kalıcılık, tekrar kontrol, değişiklik takibi, yanlış tarih uyarısı, ilerleme sayacı |
+| `prefill.test.js` | Forma yazma, Ara'ya odaklanma ama basmama, Ara'yı öne çıkaran karartma, sıradakine geçme, sıfırlanan formu yeniden doldurma |
+| `ui.test.js` | Adımlar (başla, arama, duraklat, bitti), açılışta hiçbir şey yapmaması, yolculuk değiştirme, küçültme, ayarlar, veri silme, hata olmaması |
 | `a11y.test.js` | Duyurular, yeniden çizimde odak, sekmelerde ok tuşları, düğme adları, Alt+Shift+K, sesli bildirim |
-| `site.test.js` | Build çıktısı, tanıtım sayfasının dili, metin karşılıkları, sekmeleri |
+| `site.test.js` | Build çıktısı, tanıtım sayfasının dili, metin karşılıkları, sekmeleri, altbilgi |
 
 Scripti değiştirdiğinde:
 
 1. `src/ebilet-koltuk-bulucu.user.js` içinde `@version`'ı ve sondaki `console.info` satırını, `package.json`'daki sürümü artır.
-2. `npm test`. Her push'ta GitHub Actions testleri Node 20, 22 ve 24'te çalıştırır.
+2. `npm test`. Her push'ta GitHub Actions testleri Node'un güncel LTS sürümünde çalıştırır.
 3. main'e gelince Tampermonkey kullanıcılarına yeni sürüm kendiliğinden gider.
 
 ### Yayın
@@ -148,7 +150,7 @@ site/index.html                    tanıtım sayfası (kod bloğu boş, build do
 scripts/build.js                   site/ + src/ → public/
 wrangler.jsonc                     Cloudflare: public/'i sunan Worker
 test/                              node:test + jsdom testleri
-.github/workflows/test.yml         CI: Node 20, 22, 24
+.github/workflows/test.yml         CI: Node güncel LTS
 .github/workflows/deploy.yml       main → build → Cloudflare
 ```
 

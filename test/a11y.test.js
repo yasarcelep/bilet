@@ -46,8 +46,7 @@ describe('erişilebilirlik', () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
     await H.waitFor(() => live(win), 'announcement');
-    assert.equal(live(win), 'Ankara Gar → Bozüyük YHT: 5 tren, hepsi dolu.');
-    H.tick(win, '18:30');
+    assert.equal(live(win), 'Ankara Gar → Bozüyük YHT: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar → Eskişehir.');
     await H.search(win, server, 'ANK', 'ESK');
     await H.waitFor(() => /Eskişehir/.test(live(win)), 'second announcement');
     assert.equal(live(win), 'Ankara Gar → Eskişehir: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar → Polatlı YHT.');
@@ -64,7 +63,6 @@ describe('erişilebilirlik', () => {
   it('panel yeniden çizilince klavye odağı aynı düğmede kalır', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     const fill = H.all(win, '.next .btn').find((b) => H.textOf(b) === 'Formu doldur');
     fill.focus();
     await H.search(win, server, 'ANK', 'ESK');      // a search redraws the whole panel
@@ -72,15 +70,18 @@ describe('erişilebilirlik', () => {
     assert.notEqual(focused(win), fill, 'a new button, but focus moved to it');
   });
 
-  it('tik atınca odak aynı seferde kalır ve durum okunur', async () => {
+  it('Duraklat ve Devam et odağı aynı yerde tutar; saat aralığı etiketli bir grupta', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.openTab(win, 'Seferler');
-    H.rowAt(win, '17:25').focus();
-    H.rowAt(win, '17:25').dispatchEvent(new win.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
-    assert.equal(focused(win), H.rowAt(win, '17:25'));
-    assert.equal(focused(win).getAttribute('aria-checked'), 'true');
-    assert.equal(focused(win).querySelector('.box').getAttribute('aria-hidden'), 'true');
+    H.pause(win);
+    assert.equal(H.textOf(focused(win)), 'Devam et');
+    H.resume(win);
+    assert.equal(H.textOf(focused(win)), 'Duraklat');
+    H.root(win).querySelector('[data-k=range]').click();
+    const group = H.root(win).querySelector('.rng[role=group]');
+    assert.equal(group.getAttribute('aria-label'), 'Kalkış saati aralığı');
+    assert.deepEqual(H.all(win, '.rng label').map((l) => H.textOf(l.querySelector('span'))), ['En erken', 'En geç']);
+    assert.equal(focused(win).dataset.k, 'rf');
   });
 
   it('arama sonrası yeniden çizim odağı ebilet formundan çalmaz', async () => {
@@ -95,6 +96,7 @@ describe('erişilebilirlik', () => {
   it('sekmeler WAI-ARIA kalıbında: ok tuşları, tabpanel bağlantısı, tek sekme durağı', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
+    H.openTab(win, 'Seferler');
     const tabs = () => H.all(win, '[role=tab]');
     assert.deepEqual(tabs().map((t) => t.tabIndex), [-1, 0, -1], 'only the open tab is in the tab order');
     const panel = H.root(win).querySelector('[role=tabpanel]');
@@ -114,10 +116,10 @@ describe('erişilebilirlik', () => {
   it('düğmelerin adı ekranda görünen yazıyı içerir (sesli komutla tıklanabilir)', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '17:25', '18:30');
+    await H.runAllSearches(win, server);
     H.openTab(win, 'Rotalar');
-    const names = H.all(win, '.target .icon').map((b) => b.getAttribute('aria-label'));
-    assert.deepEqual(names, ['17:25 hedefini kaldır', '18:30 hedefini kaldır']);
+    const range = H.root(win).querySelector('[data-k=range]');
+    assert.equal(range.getAttribute('aria-label'), 'Kalkış saati aralığı: tüm gün. Aralık seç');
     for (const b of H.all(win, 'button')) {
       const label = b.getAttribute('aria-label');
       if (label && /\w/.test(H.textOf(b))) assert.ok(label.includes(H.textOf(b)), `"${label}" hides "${H.textOf(b)}"`);
@@ -132,7 +134,6 @@ describe('erişilebilirlik', () => {
   it('ilerleme çubuğu ekran okuyucuya kaçıncı aramada olunduğunu söyler', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     const bar = H.root(win).querySelector('[role=progressbar]');
     assert.equal(bar.getAttribute('aria-valuenow'), '1');
     assert.equal(bar.getAttribute('aria-valuemax'), '4');
@@ -142,7 +143,6 @@ describe('erişilebilirlik', () => {
   it('Alt+Shift+K küçültülmüş paneli açar ve odağı panele getirir', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     H.clickText(win, 'header .icon', '–');
     win.document.body.focus();
     win.document.dispatchEvent(new win.KeyboardEvent('keydown', { code: 'KeyK', key: 'K', altKey: true, shiftKey: true, bubbles: true }));
@@ -164,7 +164,7 @@ describe('erişilebilirlik', () => {
     assert.equal(win.__spoken.at(-1).text, 'Sesli bildirim açık.');
     assert.equal(win.__spoken.at(-1).voice, LOCAL_TR, 'never the network voice');
     await H.search(win, server, 'ANK', 'BOZ');
-    assert.equal(win.__spoken.at(-1).text, 'Ankara Gar, Bozüyük YHT: 5 tren, hepsi dolu.');
+    assert.equal(win.__spoken.at(-1).text, 'Ankara Gar, Bozüyük YHT: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar, Eskişehir.');
     // the setting survives a reload
     const again = await H.openPage(server, { storage: H.snapshotStorage(win), beforeScript: fakeSpeech([LOCAL_TR]) });
     await H.search(again, server, 'ANK', 'POL');

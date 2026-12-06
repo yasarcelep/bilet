@@ -51,7 +51,7 @@ h1{font-weight:750;font-size:clamp(40px,5.6vw,64px);line-height:1.02;letter-spac
 .stage::before{content:"";position:absolute;inset:auto -10% -40% -10%;height:70%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 3px,transparent 3px 46px);transform:perspective(400px) rotateX(58deg);transform-origin:bottom}
 .panel{max-width:410px;margin:0 auto;position:relative}
 .cap{color:#fff;font-size:13px;text-align:center;margin:14px 0 0;position:relative}
-.found{position:absolute;z-index:1;bottom:clamp(44px,6vw,64px);left:clamp(10px,2vw,18px);margin:0;background:#fff;color:#0b0d10;border-radius:16px;padding:8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.3}
+.found{position:absolute;z-index:2;bottom:clamp(44px,6vw,64px);left:clamp(10px,2vw,18px);margin:0;background:#fff;color:#0b0d10;border-radius:16px;padding:8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.3}
 .found b{display:block;color:#087a41;font-size:20px;letter-spacing:-.02em}
 .eyebrow{color:var(--muted);font-size:14px;margin:0 0 14px}
 @media(max-width:560px){.found{position:relative;bottom:0;left:0;display:inline-block;margin:0 0 14px}}
@@ -96,6 +96,7 @@ pre{overflow:auto;margin:0;padding:18px;color:#c9d1d9;font:13px/1.55 "Geist Mono
 .feat h3{margin:0 0 6px;font-size:17px}
 .feat p{margin:0;color:var(--muted);font-size:15px}
 footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+.foot p{margin:4px 0}.foot a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .a11y{margin:0;padding-left:20px;color:var(--muted);max-width:70ch}
 .a11y li{margin:6px 0}
 @media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.lead{max-width:none}}
@@ -124,11 +125,11 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
       <ul class="trust"><li>Ücretsiz</li><li>Kurulum gerekmez</li><li>Veri tarayıcında kalır</li><li>Klavye ve ekran okuyucuyla kullanılır</li></ul>
     </div>
     <figure class="stage" style="margin:0">
-      <p class="found"><b>{{price}}</b>Dolu trende bulundu · {{tickets}} bilet</p>
-      <div class="panel" role="img" aria-label="Panel örneği. Yolculuk Ankara Gar → Bozüyük YHT, 6 Aralık. Sıradaki arama Polatlı YHT → Eskişehir, Formu doldur ve Atla düğmeleriyle. Rotalar sekmesi açık, 3 rota bulundu. 18:30 hedefi için en ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; Polatlı YHT'de aynı trende koltuk değiştiriliyor.">
+      <p class="found"><b>Yer var</b>Dolu görünen trende, {{tickets}} biletle</p>
+      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → Bozüyük YHT, 6 Aralık, bütün kalkışlar. Aramalar duraklatılmış: {{progress}}, sıradaki arama Polatlı YHT → Eskişehir. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; Polatlı YHT'de aynı trende koltuk değiştiriliyor.">
         <div inert><!-- npm run build: gerçek panelin görüntüsü (scripts/panel-sample.js) --></div>
       </div>
-      <figcaption class="cap">Örnek görünüm. Panel ebilet sayfasının sağ altında açılır.</figcaption>
+      <figcaption class="cap">Örnek görünüm, uydurma verilerle. Fiyatlar gerçek değil.</figcaption>
     </figure>
   </div>
 </section>
@@ -175,9 +176,9 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   <div class="wrap">
     <h2>Panelde</h2>
     <ol class="steps">
-      <li>ebilet'te yolculuğunu ara, örneğin Ankara Gar → Bozüyük YHT.</li>
-      <li>Panelde ilgilendiğin kalkış saatlerine <b>tik at</b>.</li>
-      <li>Panel sıradaki aramayı forma yazar; sen sadece <kbd>Enter</kbd> tuşuna basarsın.</li>
+      <li>ebilet'te yolculuğunu ara, örneğin Ankara Gar → Bozüyük YHT. Panel o günün bütün kalkışlarına bakar; istersen bir <b>kalkış saati aralığı</b> seçersin.</li>
+      <li>Panel sıradaki ara parçayı forma yazar ve Ara düğmesini öne çıkarır; sen sadece <kbd>Enter</kbd> tuşuna basarsın.</li>
+      <li>Aramalar sürerken panel yalnız sıradaki adımı gösterir. <b>Duraklat</b> ile istediğin an rotalara bakabilirsin.</li>
       <li>Rotalar her aramada güncellenir: en ucuz, en erken varış, en az bilet.</li>
     </ol>
     <h3 style="margin:28px 0 6px;font-size:17px">Klavye, ekran okuyucu ve sesli kullanım</h3>
@@ -215,7 +216,10 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 </main>
 
 <footer class="band" style="padding-block:24px">
-  <div class="wrap">TCDD Taşımacılık ile bağlantısı olmayan, gönüllü bir araçtır. Site değişirse kod çalışmayı bırakabilir.</div>
+  <div class="wrap foot">
+    <p>TCDD Taşımacılık ile bağlantısı olmayan, gönüllü bir araçtır. Site değişirse kod çalışmayı bırakabilir.</p>
+    <p>Özgür yazılım, <a href="https://github.com/yasarcelep/bilet-bul/blob/main/LICENSE">GPL-3.0</a> lisanslı. Kaynak kodu, sorunlar ve katkı: <a href="https://github.com/yasarcelep/bilet-bul">github.com/yasarcelep/bilet-bul</a></p>
+  </div>
 </footer>
 
 <script>
@@ -224,7 +228,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   const pos = [0, 32, 82, 100];
   const cards = [
     { h: 'ebilet\'in gösterdiği', p: '{{dep}} treni, Ankara → Bozüyük', alt: 'Ankara\'dan Bozüyük\'e tek parça, Polatlı ve Eskişehir üzerinden. Dolu.', segs: [[0, 100, 'var(--red)']], badge: '<span class="badge no">Dolu</span>' },
-    { h: 'Parça parça bakınca', p: 'Polatlı\'da aynı trende koltuk değiştir', alt: 'İki parça: Ankara → Polatlı ve Polatlı → Bozüyük. İkisinde de yer var.', segs: [[0, 32, 'var(--green)'], [32, 100, 'var(--green)']], badge: '<span class="badge yes">{{tickets}} bilet · {{leg1}} + {{leg2}} = {{price}}</span>' },
+    { h: 'Parça parça bakınca', p: 'Polatlı\'da aynı trende koltuk değiştir', alt: 'İki parça: Ankara → Polatlı ve Polatlı → Bozüyük. İkisinde de yer var.', segs: [[0, 32, 'var(--green)'], [32, 100, 'var(--green)']], badge: '<span class="badge yes">{{tickets}} bilet · ikisinde de yer var</span>' },
   ];
   document.getElementById('compare').innerHTML = cards.map((c) => {
     const segs = c.segs.map(([a, b, col]) => `<div class="s" style="left:calc(${a}% + ${a ? 9 : 0}px);width:calc(${b - a}% - ${a ? 9 : 0}px - ${b < 100 ? 9 : 0}px);background:${col}"></div>`).join('');

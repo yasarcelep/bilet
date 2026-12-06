@@ -49,14 +49,17 @@ describe('tanıtım sayfası', () => {
     assert.ok(sample.querySelector('style').textContent.includes('.card{'), "the panel's own CSS");
     assert.equal(sample.querySelector('h2').textContent, 'Bilet Bul');
     assert.equal(sample.querySelector('[role=tab][aria-selected=true]').id, 'tcdd-tab-routes');
+    assert.match(sample.body.textContent, /Duraklatıldı/);
     assert.match(sample.body.textContent, /Sıradaki arama/);
+    assert.match(sample.body.textContent, /Kalkış saati: tüm gün/);
+    assert.doesNotMatch(sample.body.textContent, /Hedefler/);
     assert.match(sample.body.textContent, /₺620/);
     assert.match(sample.body.textContent, /18:05 → 19:46/);
   });
 
   it('görsellerin metin karşılığı var', () => {
     const mock = doc.querySelector('.panel[role=img]');
-    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → Bozüyük.*Sıradaki arama.*₺620.*Polatlı/);
+    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → Bozüyük.*sıradaki arama.*₺620.*Polatlı/);
     const rails = [...doc.querySelectorAll('.rail')];
     assert.ok(rails.length >= 2);
     for (const r of rails) assert.ok(r.getAttribute('role') === 'img' && r.getAttribute('aria-label'), 'rail has alt text');
@@ -80,12 +83,17 @@ describe('tanıtım sayfası', () => {
   it('sayfadaki rakamlar örnek paneldeki en iyi rotayla aynı', () => {
     const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
     assert.doesNotMatch(html, /\{\{\w+\}\}/, 'every placeholder filled');
-    assert.equal(doc.querySelector('.found').textContent, '₺620Dolu trende bulundu · 2 bilet');
+    assert.equal(doc.querySelector('.found').textContent, 'Yer varDolu görünen trende, 2 biletle');
     assert.ok(!doc.querySelector('.found').closest('[role=img]'), 'badge is read as text, outside the picture');
     const cards = [...doc.querySelectorAll('.cmp')].map((c) => c.textContent);
     assert.match(cards[0], /^ebilet'in gösterdiği18:05 treni/);
-    assert.match(cards[1], /^Parça parça bakınca.*2 bilet · ₺240 \+ ₺380 = ₺620$/);
-    assert.match(doc.querySelector('.panel').getAttribute('aria-label'), /en ucuz rota ₺620: 18:05 kalkış.*19:46 varış, 2 bilet, aynı tren/);
+    assert.match(cards[1], /^Parça parça bakınca.*2 bilet · ikisinde de yer var$/);
+    assert.doesNotMatch(cards.join(' ') + doc.querySelector('.found').textContent, /₺/, 'no made-up fares in the page text');
+    assert.match(doc.querySelector('.cap').textContent, /uydurma verilerle\. Fiyatlar gerçek değil/);
+    const label = doc.querySelector('.panel').getAttribute('aria-label');
+    assert.match(label, /^Panel örneği, uydurma verilerle/);
+    assert.match(label, /Aramalar duraklatılmış: \d+ \/ \d+ arama yapıldı/);
+    assert.match(label, /en ucuz rota ₺620: 18:05 kalkış.*19:46 varış, 2 bilet, aynı tren/i);
   });
 
   it('kod kutusu katlı açılır, düğmeyle açılıp kapanır, kopyalama hep tüm kodu alır', async () => {
@@ -117,6 +125,14 @@ describe('tanıtım sayfası', () => {
     assert.doesNotMatch(feat, /hesaba katılmaz/);
     assert.doesNotMatch(doc.querySelector('main').innerHTML, /<\/kbd>'/, 'no suffix glued to a key');
     assert.doesNotMatch(fs.readFileSync(SRC, 'utf8'), /Enter\\?'(a|e)\b/, 'the panel says "Enter tuşuna" too');
+  });
+
+  it('altbilgide lisans ve kaynak kodu bağlantısı var', () => {
+    const links = [...doc.querySelectorAll('footer a')].map((a) => [a.textContent, a.href]);
+    assert.deepEqual(links, [
+      ['GPL-3.0', 'https://github.com/yasarcelep/bilet-bul/blob/main/LICENSE'],
+      ['github.com/yasarcelep/bilet-bul', 'https://github.com/yasarcelep/bilet-bul'],
+    ]);
   });
 
   it('kopyalama sonucu ekran okuyucuya duyurulur', async () => {

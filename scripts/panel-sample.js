@@ -1,9 +1,10 @@
 'use strict';
 // The landing page's "Örnek görünüm" is the real panel, not a drawing of it:
-// the script runs in jsdom with the test scenario (Ankara Gar → Bozüyük,
-// 18:30 target, part way through the searches) and the Rotalar view is
+// the script runs in jsdom with the test scenario (Ankara Gar → Bozüyük, all
+// departures, paused part way through the searches) and the Rotalar view is
 // copied out with the panel's own CSS. So the picture can never fall behind
-// the script. The page's {{price}}, {{dep}} … come from the same route.
+// the script. The page's {{dep}}, {{tickets}} … come from the same route.
+// The scenario's prices are made up; the page says so.
 // Used by scripts/build.js.
 
 const H = require('../test/helpers');
@@ -13,11 +14,12 @@ async function panelSample() {
   try {
     const win = await H.openPage(server, { form: true });
     await H.search(win, server, 'ANK', 'BOZ');
-    H.tick(win, '18:30');
     for (let i = 0; i < 4; i++) {
       const next = H.nextSearch(win);
       await H.search(win, server, next[0], next[1]);
     }
+    // the tabs are shown while the searches are paused
+    if (H.phase(win) === 'run') H.pause(win);
     H.openTab(win, 'Rotalar');
     const root = H.root(win);
     const css = root.querySelector('style').textContent;
@@ -31,6 +33,8 @@ async function panelSample() {
       dep: stops[0], arr: stops.at(-1),
       tickets: String(legs.length), leg1: legs[0], leg2: legs[1],
       kind: /aynı tren/.test(best.querySelector('.meta').textContent) ? 'aynı tren' : 'aktarmalı',
+      routes: root.querySelector('.tab em').textContent,
+      progress: root.querySelector('[role=progressbar]').getAttribute('aria-valuetext'),
     };
     win.close();
     // Shown in a figure, not fixed to the corner of the screen.
