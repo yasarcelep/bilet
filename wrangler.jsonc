@@ -1,0 +1,11 @@
+// Cloudflare Worker that only serves static files: the landing page and the
+// userscript, built into public/ by `npm run build`. Nothing is set up by hand
+// on Cloudflare; .github/workflows/deploy.yml builds and deploys on every push
+// to main. To deploy from your own machine: npm run build && npx wrangler deploy
+{
+  "name": "koltuk-bulucu",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  }
+}

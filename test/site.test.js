@@ -1,0 +1,67 @@
+'use strict';
+// The landing page: the build embeds the current script, and the page itself
+// is usable with a keyboard and a screen reader.
+
+const { describe, it, before } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+const { build, SRC } = require('../scripts/build');
+
+describe('tanıtım sayfası', () => {
+  let out, dom, doc;
+  before(() => {
+    out = build(fs.mkdtempSync(path.join(os.tmpdir(), 'site-')));
+    dom = new JSDOM(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), { runScripts: 'dangerously', pretendToBeVisual: true });
+    doc = dom.window.document;
+  });
+
+  it('build scripti hem sayfaya gömer hem de kurulabilir dosya olarak yazar', () => {
+    const src = fs.readFileSync(SRC, 'utf8');
+    assert.equal(doc.getElementById('code').textContent, src.replace(/\n$/, ''));
+    assert.equal(fs.readFileSync(path.join(out, 'ebilet-koltuk-bulucu.user.js'), 'utf8'), src);
+    assert.ok(doc.querySelector('a[href="ebilet-koltuk-bulucu.user.js"]'), 'install link');
+  });
+
+  it('dili, başlığı, ana bölgesi ve atlama bağlantısı var', () => {
+    assert.equal(doc.documentElement.lang, 'tr');
+    assert.match(doc.title, /Parçalı Koltuk/);
+    assert.ok(doc.querySelector('meta[name=description]').content);
+    assert.equal(doc.querySelector('a.skip').getAttribute('href'), '#main');
+    assert.ok(doc.querySelector('main#main'));
+    assert.equal(doc.querySelector('h1') != null, true);
+    assert.doesNotMatch(doc.documentElement.outerHTML, /VOICE|claude:/, 'no leftovers from the design tool');
+  });
+
+  it('görsellerin metin karşılığı var', () => {
+    const mock = doc.querySelector('.panel[role=img]');
+    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → Bozüyük.*620 lira.*Polatlı.*625 lira/);
+    const rails = [...doc.querySelectorAll('.rail')];
+    assert.ok(rails.length >= 2);
+    for (const r of rails) assert.ok(r.getAttribute('role') === 'img' && r.getAttribute('aria-label'), 'rail has alt text');
+    for (const i of doc.querySelectorAll('img')) assert.ok(i.hasAttribute('alt'));
+  });
+
+  it('kurulum sekmeleri klavyeyle çalışır', () => {
+    const tm = doc.getElementById('t-tm'), con = doc.getElementById('t-console');
+    assert.equal(doc.getElementById(tm.getAttribute('aria-controls')).getAttribute('role'), 'tabpanel');
+    assert.equal(con.tabIndex, -1);
+    tm.focus();
+    tm.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    assert.equal(doc.activeElement, con);
+    assert.equal(con.getAttribute('aria-selected'), 'true');
+    assert.equal(doc.getElementById('p-console').hidden, false);
+    assert.equal(doc.getElementById('p-tm').hidden, true);
+  });
+
+  it('kopyalama sonucu ekran okuyucuya duyurulur', async () => {
+    Object.defineProperty(dom.window.navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true });
+    doc.getElementById('copyTop').click();
+    const msg = doc.getElementById('copymsg');
+    for (let i = 0; i < 50 && !msg.textContent; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(msg.getAttribute('role'), 'status');
+    assert.match(msg.textContent, /kopyala/i);
+  });
+});

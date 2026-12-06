@@ -14,6 +14,7 @@ Bir tren Ankara → Bozüyük arasında dolu görünebilir, ama Ankara → Polat
 - [Kurulum](#kurulum)
 - [Kullanım](#kullanım)
 - [Ayarlar](#ayarlar)
+- [Erişilebilirlik](#erişilebilirlik)
 - [Sınırlar](#sınırlar)
 - [Geliştirme](#geliştirme)
 - [Lisans](#lisans)
@@ -31,13 +32,13 @@ Bir arama, iki istasyon arasındaki **bütün trenleri** kapsar. Bu yüzden birk
 
 ## Kurulum
 
-İki yol var. Denemek için konsol yeterli; sürekli kullanacaksan Tampermonkey kur.
+İki yol var. Tampermonkey ile bir kez kurarsın, yeni sürümler kendiliğinden gelir. Yalnızca denemek için konsol yeterli.
 
 ### Tampermonkey (kalıcı, önerilen)
 
 1. Tarayıcına [Tampermonkey](https://www.tampermonkey.net/) eklentisini kur.
 2. Chrome'da `chrome://extensions` → Tampermonkey → Ayrıntılar → **Allow User Scripts**'i aç.
-3. Tampermonkey → **Yeni script**. İçini sil, [`src/ebilet-koltuk-bulucu.user.js`](src/ebilet-koltuk-bulucu.user.js) dosyasının içeriğini yapıştır, kaydet (`Ctrl/⌘ S`).
+3. [Scripti kur](https://raw.githubusercontent.com/yasarcelep/bilet-bul/main/src/ebilet-koltuk-bulucu.user.js) bağlantısını aç. Tampermonkey kurulum ekranını gösterir, **Yükle**'ye bas. Güncellemeler aynı adresten gelir.
 4. [ebilet](https://ebilet.tcddtasimacilik.gov.tr/)'i yeni sekmede aç. Panel sağ altta görünür.
 
 Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et.
@@ -71,8 +72,20 @@ Paneldeki ⚙ ile açılır. Ayarlar tarayıcıda saklanır.
 | En az aktarma süresi | 10 dk | Başka trene geçerken gereken en kısa süre |
 | En çok bekleme | 240 dk | Bir istasyonda beklenebilecek en uzun süre |
 | Sıradaki aramayı forma yaz | açık | Her aramadan sonra formu otomatik doldurur |
+| Sesli bildirim | kapalı | Arama sonuçlarını cihazdaki Türkçe sesle okur ([ayrıntı](#erişilebilirlik)) |
 
 **Tüm verileri sil** yolculuğu, aramaları ve geçmişi temizler.
+
+## Erişilebilirlik
+
+Panel klavyeyle, ekran okuyucuyla ve sesle kullanılabilir.
+
+- **Klavye.** `Alt` + `Shift` + `K` paneli açar (küçültülmüşse de) ve odağı "Formu doldur"a getirir. Sekmeler arasında ok tuşları, `Home` ve `End` ile geçilir. Sefer satırları `Boşluk` ile işaretlenir. Panel her aramada yeniden çizilse de odak aynı düğmede kalır; ebilet formundaki odağı da çalmaz.
+- **Ekran okuyucu.** Her aramanın sonucu sessizce duyurulur: "Ankara Gar → Bozüyük YHT: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: …". Hatalar acil duyuru (`role="alert"`) olarak okunur. Sekmeler, ilerleme çubuğu ve işaret kutuları ARIA ile tanımlıdır.
+- **Sesli bildirim.** Ayarlardan açılırsa aynı duyurular tarayıcının konuşma sentezi ile okunur. Yalnızca cihazda çalışan (`localService`) bir Türkçe ses kullanılır; metin hiçbir sunucuya gitmez. Böyle bir ses yoksa ayarlarda bunu söyler ve konuşmaz.
+- **Sesle kontrol.** Düğmelerin erişilebilir adı ekranda yazanı içerir. macOS Sesle Denetim, Windows Sesli Erişim ya da Android Voice Access ile "Formu doldur'a tıkla" gibi komutlar çalışır. Script kendi ses tanıması yapmaz: tarayıcıların konuşma tanıma API'si sesi bir sunucuya gönderiyor.
+
+Tanıtım sayfasında da dil, atlama bağlantısı, görsellerin metin karşılıkları ve klavyeyle çalışan sekmeler var. Testler bunları jsdom'da doğrular; gerçek bir ekran okuyucuyla (NVDA, VoiceOver) henüz denenmedi. Sorun görürsen [issue aç](https://github.com/yasarcelep/bilet-bul/issues).
 
 ## Sınırlar
 
@@ -88,7 +101,7 @@ Node 20 ya da üstü gerekir.
 ```bash
 npm install
 npm test        # bütün testler
-npm run build   # src/ değişince index.html'deki kodu günceller
+npm run build   # public/: tanıtım sayfası + kurulabilir script
 ```
 
 Testler scripti değiştirmeden çalıştırır. Yerel bir sunucu ebilet'in `train-availability` uç noktasını taklit eder, script jsdom'daki bir sayfaya yüklenir. Aramalar gerçek `XMLHttpRequest` ile yapılır, panel Shadow DOM içinden okunur.
@@ -100,22 +113,38 @@ Testler scripti değiştirmeden çalıştırır. Yerel bir sunucu ebilet'in `tra
 | `flow.test.js` | Arama sırası, siteye istek atmaması, Atla, yenileme sonrası kalıcılık, tekrar kontrol, değişiklik takibi, ilerleme sayacı |
 | `prefill.test.js` | Forma yazma, Ara'ya odaklanma ama basmama, sıradakine geçme, sıfırlanan formu yeniden doldurma |
 | `ui.test.js` | Boş durumlar, tik atma, küçültme, ayarların kalıcılığı, veri silme, hata olmaması |
-| `index.test.js` | `index.html`'deki kodun `src/` ile aynı olması |
+| `a11y.test.js` | Duyurular, yeniden çizimde odak, sekmelerde ok tuşları, düğme adları, Alt+Shift+K, sesli bildirim |
+| `site.test.js` | Build çıktısı, tanıtım sayfasının dili, metin karşılıkları, sekmeleri |
 
 Scripti değiştirdiğinde:
 
 1. `src/ebilet-koltuk-bulucu.user.js` içinde `@version`'ı ve sondaki `console.info` satırını, `package.json`'daki sürümü artır.
-2. `npm run build` ile tanıtım sayfasını güncelle.
-3. `npm test`. Her push'ta GitHub Actions testleri Node 20, 22 ve 24'te çalıştırır.
+2. `npm test`. Her push'ta GitHub Actions testleri Node 20, 22 ve 24'te çalıştırır.
+3. main'e gelince Tampermonkey kullanıcılarına yeni sürüm kendiliğinden gider.
+
+### Yayın
+
+Site Cloudflare'de, statik dosya sunan bir Worker olarak çalışır ([`wrangler.jsonc`](wrangler.jsonc)). Cloudflare tarafında elle bir şey kurulmaz ve derlenmez: main'e her push'ta [`deploy.yml`](.github/workflows/deploy.yml) testleri çalıştırır, `public/`'i derler, artifact olarak saklar ve `wrangler deploy` ile yayınlar.
+
+Bunun için repoda iki secret gerekir (Settings → Secrets and variables → Actions):
+
+| Secret | Nereden |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → "Edit Cloudflare Workers" şablonu |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare panelinde Workers & Pages sayfasının sağında |
+
+Secret yoksa iş yine yeşil biter, yalnızca yayın adımını atlar.
 
 ### Yapı
 
 ```
 src/ebilet-koltuk-bulucu.user.js   userscript (tek dosya, bağımlılık yok)
-index.html                         tanıtım sayfası; "Kodu kopyala" için scriptin kopyasını taşır
-scripts/build-index.js             src/ → index.html
+site/index.html                    tanıtım sayfası (kod bloğu boş, build doldurur)
+scripts/build.js                   site/ + src/ → public/
+wrangler.jsonc                     Cloudflare: public/'i sunan Worker
 test/                              node:test + jsdom testleri
-.github/workflows/test.yml         CI
+.github/workflows/test.yml         CI: Node 20, 22, 24
+.github/workflows/deploy.yml       main → build → Cloudflare
 ```
 
 ## Lisans

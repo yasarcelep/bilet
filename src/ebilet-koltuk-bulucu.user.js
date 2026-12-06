@@ -1,8 +1,12 @@
 // ==UserScript==
 // @name         ebilet için Koltuk Bulucu (resmi değil)
 // @namespace    tcdd-split-seat
-// @version      0.8.2
+// @version      0.9.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı siz Enter ile başlatırsınız.
+// @homepageURL  https://github.com/yasarcelep/bilet-bul
+// @supportURL   https://github.com/yasarcelep/bilet-bul/issues
+// @downloadURL  https://raw.githubusercontent.com/yasarcelep/bilet-bul/main/src/ebilet-koltuk-bulucu.user.js
+// @updateURL    https://raw.githubusercontent.com/yasarcelep/bilet-bul/main/src/ebilet-koltuk-bulucu.user.js
 // @match        https://ebilet.tcddtasimacilik.gov.tr/*
 // @run-at       document-start
 // @sandbox      raw
@@ -29,6 +33,11 @@
  *    listesi güncellenir. İstediğiniz an durabilirsiniz.
  * 4. Rotalar: en ucuz / en erken varış / en az bilet sıralaması.
  *
+ * ERİŞİLEBİLİRLİK
+ * Panel klavyeyle ve ekran okuyucuyla kullanılır: Alt+Shift+K paneli açar ve
+ * odaklar, sekmeler ok tuşlarıyla gezilir, arama sonuçları duyurulur. Ayarlardan
+ * "Sesli bildirim" açılırsa sonuçlar tarayıcının yerel Türkçe sesiyle okunur.
+ *
  * Engelli (tekerlekli sandalye) koltukları hesaba katılmaz.
  * Veriler bu tarayıcıda 6 saat saklanır (localStorage).
  */
@@ -51,6 +60,7 @@
     windowMin: 120,       // tik atılan kalkışın ± bu kadar dakikasındaki trenler de ilk bacak olabilir
     autoFill: true,       // her aramadan sonra sıradakini forma yaz
     staleMin: 20,         // bu kadar dakikadan eski koltuk bilgisi 'eski' sayılır
+    speak: false,         // sonuçları yerel Türkçe sesle oku
     debug: false,
   };
   const log = (...a) => CFG.debug && console.log('[tcdd-split]', ...a);
@@ -119,6 +129,7 @@
     ui.fillMsg = `Site bu aramaya yanıt vermedi (HTTP ${status}${why}). Tekrar Enter'a basın ya da "Atla"yı kullanın.`;
     log('search failed', status, resp);
     render();
+    announce(ui.fillMsg, true);
   }
 
   const xo = XMLHttpRequest.prototype.open;
@@ -283,6 +294,22 @@
     ui.fillMsg = '';
     log('search', a, '>', b, day, trains.length);
     render();
+    announce(searchSummary(a, b, day, trains.length, free, changes));
+  }
+
+  // One sentence for screen readers / speech after each search.
+  function searchSummary(a, b, day, n, free, changes) {
+    let t = `${title(nameOf(a))} → ${title(nameOf(b))}: ` +
+      (n ? `${n} tren, ${free ? `${free} tanesinde yer var` : 'hepsi dolu'}.` : 'sefer yok.');
+    const opened = changes.filter((c) => c.from === 0 && c.to > 0).length;
+    if (opened) t += ` ${opened} seferde yer açıldı.`;
+    const j = J();
+    if (j && j.day === day && j.ticks.length) {
+      const m = model();
+      t += ` ${m.routes.length ? `${m.routes.length} rota bulundu.` : 'Henüz rota yok.'}`;
+      t += m.next ? ` Sıradaki arama: ${title(nameOf(m.next.a))} → ${title(nameOf(m.next.b))}.` : ' Tüm aramalar tamam.';
+    }
+    return t;
   }
 
   /* ------------------------------------------------------------------ *
@@ -497,6 +524,7 @@
       ? `Form hazır: ${title(nameOf(a))} → ${title(nameOf(b))}. Enter'a basın${J() ? ` (tarih ${fmtDay(J().day)} olmalı)` : ''}.`
       : 'Form bulunamadı ya da istasyon seçilemedi — bu aramayı elle yapın.';
     render();
+    announce(ui.fillMsg, !ok);
     if (ok && !retry) {
       await sleep(1500);
       const f = findToggle('from'), t = findToggle('to');
@@ -576,7 +604,7 @@
    *  touch it. Layout: header • next-step card • tabs (Rotalar /        *
    *  Seferler / Geçmiş) • scrollable body. Collapses to a summary pill. *
    * ------------------------------------------------------------------ */
-  const SETTINGS_KEYS = ['windowMin', 'minTransferMin', 'maxWaitMin', 'autoFill'];
+  const SETTINGS_KEYS = ['windowMin', 'minTransferMin', 'maxWaitMin', 'autoFill', 'speak'];
   store.settings = store.settings || {};
   for (const k of SETTINGS_KEYS) if (k in store.settings) CFG[k] = store.settings[k];
   const prefs = (() => { try { return JSON.parse(localStorage.getItem(CFG.storeKey + '.ui')) || {}; } catch (e) { return {}; } })();
@@ -588,13 +616,16 @@
   const CSS = `
 :host{all:initial}
 *{box-sizing:border-box;min-width:0}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+h2,h3,h4{margin:0;font:inherit}
 .card,.pill{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;-webkit-font-smoothing:antialiased}
 .card{width:min(410px,calc(100vw - 24px));max-height:min(760px,calc(100vh - 24px));display:flex;flex-direction:column;background:#fff;border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 20px 50px rgba(17,24,39,.22),0 2px 6px rgba(17,24,39,.08);overflow:hidden}
 .pill{display:flex;align-items:center;gap:10px;background:#111827;color:#fff;border:0;border-radius:999px;padding:10px 16px 10px 12px;box-shadow:0 10px 30px rgba(17,24,39,.3);cursor:pointer;font-weight:600}
 .pill small{font-weight:400;color:#d1d5db}
 header{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid #f0f1f3}
 header .t{flex:1}
-header b{display:block;font-size:15px}
+header h2{display:block;font-size:15px;font-weight:700}
+header h2:focus{outline:none}
 header span{display:block;color:#6b7280;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon{width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:#374151;font-size:17px;cursor:pointer;display:grid;place-items:center}
 .icon:hover{background:#f3f4f6}
@@ -604,7 +635,7 @@ button{font:inherit}
 .btn.primary{background:#e30a17;border-color:#e30a17;color:#fff}
 .btn.primary:hover{background:#c80814}
 .btn.link{border:0;background:none;color:#e30a17;padding:4px 0;min-height:0}
-.btn:focus-visible,.icon:focus-visible,.tab:focus-visible,.row:focus-visible{outline:2px solid #e30a17;outline-offset:2px}
+.btn:focus-visible,.icon:focus-visible,.tab:focus-visible,.row:focus-visible,.pill:focus-visible,.seg button:focus-visible,.body:focus-visible,.set input:focus-visible{outline:2px solid #e30a17;outline-offset:2px}
 .next{margin:12px 12px 0;padding:12px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca}
 .next.done{background:#ecfdf5;border-color:#a7f3d0}
 .next .lab{font-size:12px;color:#991b1b;font-weight:600}
@@ -617,7 +648,7 @@ button{font:inherit}
 .msg{margin-top:8px;font-size:12.5px;color:#4b5563}
 .msg.err{color:#b45309}
 .tabs{display:flex;gap:4px;margin:12px 12px 0;padding:4px;background:#f3f4f6;border-radius:12px}
-.tab{flex:1;border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:13.5px;color:#6b7280;cursor:pointer}
+.tab{flex:1;border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:13.5px;color:#4b5563;cursor:pointer}
 .tab[aria-selected=true]{background:#fff;color:#111827;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .tab em{font-style:normal;font-size:11.5px;background:#e30a17;color:#fff;border-radius:999px;padding:0 6px;margin-left:4px}
 .body{overflow:auto;padding:12px 12px 14px;flex:1}
@@ -631,11 +662,11 @@ button{font:inherit}
 .target .st{flex:1;font-size:13px}
 .ok{color:#0a8a4a}.wait{color:#6b7280}.bad{color:#b45309}
 .seg{display:flex;gap:4px;margin:12px 0 8px;flex-wrap:wrap}
-.seg button{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;color:#374151;cursor:pointer}
+.seg button{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:5px 11px;min-height:32px;font-size:12.5px;font-weight:600;color:#374151;cursor:pointer}
 .seg button[aria-pressed=true]{background:#111827;border-color:#111827;color:#fff}
 .rc{border:1px solid #e5e7eb;border-radius:14px;padding:12px;margin-bottom:8px}
 .rc.best{border-color:#0a8a4a;box-shadow:0 0 0 1px #0a8a4a inset}
-.rh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.rh{font-weight:400;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .price{font-size:20px;font-weight:800;color:#0a8a4a;letter-spacing:-.01em}
 .times{font-weight:700;font-variant-numeric:tabular-nums}
 .meta{color:#6b7280;font-size:12.5px;margin:2px 0 8px}
@@ -645,7 +676,7 @@ button{font:inherit}
 .stop .c{color:#6b7280;font-size:12.5px;white-space:nowrap}
 .xfer{margin:3px 0;padding:4px 8px;border-radius:8px;font-size:12.5px;background:#fff7ed;color:#9a3412}
 .xfer.same{background:#eff6ff;color:#1e40af}
-.rf{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#9ca3af}
+.rf{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#6b7280}
 .rf.stale{color:#b45309}
 .row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;cursor:pointer;border:1px solid transparent}
 .row:hover{background:#f9fafb}
@@ -656,10 +687,10 @@ button{font:inherit}
 .row .tm{font-weight:700;font-variant-numeric:tabular-nums;flex:1}
 .badge{font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .badge.free{background:#ecfdf5;color:#065f46}
-.badge.full{background:#f3f4f6;color:#6b7280}
+.badge.full{background:#f3f4f6;color:#4b5563}
 .note{font-size:12px;color:#6b7280;margin:6px 2px}
 .log{padding:7px 0;border-bottom:1px solid #f3f4f6;font-size:13px}
-.log .w{color:#9ca3af;font-variant-numeric:tabular-nums;margin-right:6px}
+.log .w{color:#6b7280;font-variant-numeric:tabular-nums;margin-right:6px}
 .chg{font-size:12.5px;padding-left:44px}
 .set label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f3f4f6}
 .set input[type=number]{width:84px;font:inherit;font-size:16px;padding:5px 8px;border:1px solid #d1d5db;border-radius:8px;text-align:right}
@@ -667,22 +698,76 @@ button{font:inherit}
 .seats div{font-size:13px;padding:2px 0}
 `;
 
-  let host, root, collapsed;
+  // Shadow root layout: <style>, two live regions that stay put (so screen
+  // readers hear what is written into them), and `view`, redrawn by render().
+  let host, root, view, liveEl, alertEl;
   function ensurePanel() {
     if (host && document.body && document.body.contains(host)) return true;
     if (!document.body) return false;
     host = document.createElement('div');
     host.id = 'tcdd-split-panel';
+    host.lang = 'tr';
     host.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:2147483647;';
     root = host.attachShadow({ mode: 'open' });
+    root.appendChild(h('style', null, CSS));
+    liveEl = h('div', 'sr');
+    liveEl.setAttribute('role', 'status');
+    liveEl.setAttribute('aria-live', 'polite');
+    alertEl = h('div', 'sr');
+    alertEl.setAttribute('role', 'alert');
+    view = h('div');
+    root.append(liveEl, alertEl, view);
     document.body.appendChild(host);
     return true;
   }
+
+  /* ------------------------------------------------------------------ *
+   *  ANNOUNCEMENTS — live region for screen readers; optional speech    *
+   *  with a voice that runs on this device (no text leaves the browser) *
+   * ------------------------------------------------------------------ */
+  function announce(text, urgent) {
+    if (!text || !ensurePanel()) return;
+    const el = urgent ? alertEl : liveEl;
+    el.textContent = '';
+    setTimeout(() => { el.textContent = text; }, 60);  // cleared first, so a repeated message is read again
+    if (CFG.speak) say(text);
+  }
+  function trVoice() {
+    const ss = window.speechSynthesis;
+    if (!ss || !window.SpeechSynthesisUtterance) return null;
+    return ss.getVoices().find((v) => /^tr\b/i.test(v.lang) && v.localService) || null;
+  }
+  function say(text) {
+    const v = trVoice();
+    if (!v) return false;
+    const u = new window.SpeechSynthesisUtterance(String(text).replace(/\s*→\s*/g, ', '));
+    u.voice = v;
+    u.lang = v.lang;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+    return true;
+  }
+  if (window.speechSynthesis && window.speechSynthesis.addEventListener) {
+    window.speechSynthesis.addEventListener('voiceschanged', () => { if (ui.settings) render(); });
+  }
+
+  // Alt+Shift+K: open the panel and put the keyboard focus in it.
+  document.addEventListener('keydown', (e) => {
+    if (!(e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyK')) return;
+    e.preventDefault();
+    ui.collapsed = false;
+    savePrefs();
+    ui.focusKey = 'fill';
+    render();
+  }, true);
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  // Every button carries data-k, a key that survives a redraw, so render()
+  // can give the keyboard focus back to the same control.
   const button = (label, cls, fn, attrs) => {
     const b = h('button', cls, label);
     b.type = 'button';
+    b.dataset.k = `${cls}:${b.textContent}`;
     for (const [k, v] of Object.entries(attrs || {})) b.setAttribute(k, v);
     b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
     return b;
@@ -704,53 +789,87 @@ button{font:inherit}
   function render() {
     if (!ensurePanel()) { document.addEventListener('DOMContentLoaded', render, { once: true }); return; }
     const m = model();
-    const prevBody = root.querySelector('.body');
+    const prevBody = view.querySelector('.body');
     const scroll = prevBody ? prevBody.scrollTop : 0;
-    root.innerHTML = '';
-    root.appendChild(h('style', null, CSS));
-    if (ui.collapsed) { root.appendChild(pill(m)); return; }
+    // Focus is given back only if it was in the panel (or asked for): a
+    // redraw after a search must not pull it away from ebilet's form.
+    const active = root.activeElement;
+    const want = ui.focusKey || (active ? (active.dataset && active.dataset.k) || '-' : null);
+    ui.focusKey = null;
+    view.innerHTML = '';
+    const body = draw(m);
+    if (body) body.scrollTop = scroll;
+    if (want) {
+      const el = [...view.querySelectorAll('[data-k]')].find((e) => e.dataset.k === want) || view.querySelector('.pill, h2');
+      if (el) el.focus({ preventScroll: true });
+    }
+    if (!ui.collapsed && !ui.settings && m.next) maybeAutoFill(m.next);
+  }
 
-    const card = h('div', 'card');
+  function draw(m) {
+    if (ui.collapsed) { view.appendChild(pill(m)); return null; }
+    const card = h('section', 'card');
+    card.setAttribute('aria-label', 'Koltuk Bulucu');
     card.appendChild(header(m));
+    view.appendChild(card);
     if (ui.settings) {
       const b = h('div', 'body');
       b.appendChild(settingsView());
       card.appendChild(b);
-      root.appendChild(card);
-      return;
+      return b;
     }
     if (m.j && m.j.ticks.length) card.appendChild(nextCard(m));
     const tab = ui.tab || (m.j && m.j.ticks.length ? 'routes' : 'trains');
     const tabs = h('div', 'tabs');
     tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Panel bölümleri');
     const defs = [['routes', 'Rotalar', m.routes.length], ['trains', 'Seferler', 0], ['log', 'Geçmiş', 0]];
+    const go = (id) => { ui.tab = id; ui.focusKey = 'tab:' + id; render(); };
     for (const [id, label, n] of defs) {
-      tabs.appendChild(button(`${label}${n ? `<em>${n}</em>` : ''}`, 'tab', () => { ui.tab = id; render(); }, { role: 'tab', 'aria-selected': String(tab === id) }));
+      tabs.appendChild(button(`${label}${n ? `<em>${n}</em>` : ''}`, 'tab', () => go(id), {
+        role: 'tab', id: 'tcdd-tab-' + id, 'aria-selected': String(tab === id), 'aria-controls': 'tcdd-tabpanel',
+        tabindex: tab === id ? '0' : '-1', 'data-k': 'tab:' + id,
+      }));
     }
+    // arrow keys move between tabs (WAI-ARIA tabs pattern)
+    tabs.addEventListener('keydown', (e) => {
+      const ids = defs.map((d) => d[0]);
+      const i = ids.indexOf(tab);
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: ids.length - 1 }[e.key];
+      if (to == null) return;
+      e.preventDefault();
+      go(ids[(to + ids.length) % ids.length]);
+    });
     card.appendChild(tabs);
     const body = h('div', 'body');
+    body.id = 'tcdd-tabpanel';
+    body.setAttribute('role', 'tabpanel');
+    body.setAttribute('aria-labelledby', 'tcdd-tab-' + tab);
+    body.tabIndex = 0;
     body.appendChild(tab === 'routes' ? routesView(m) : tab === 'trains' ? trainsView(m) : logView());
     card.appendChild(body);
-    root.appendChild(card);
-    body.scrollTop = scroll;
-    if (m.next) maybeAutoFill(m.next);
+    return body;
   }
 
   function pill(m) {
     const prices = m.routes.map((r) => r.price).filter((p) => p != null);
     const cheapest = prices.length ? ` · en ucuz ${fmtPrice(Math.min(...prices))}` : '';
     const sub = !m.j ? 'hazır' : m.routes.length ? `${m.routes.length} rota${cheapest}` : m.next ? 'aramalar sürüyor' : 'yer yok';
-    return button(`Koltuk Bulucu <small>${esc(sub)}</small>`, 'pill', () => { ui.collapsed = false; savePrefs(); render(); }, { 'aria-label': 'Paneli aç' });
+    return button(`Koltuk Bulucu <small>${esc(sub)}</small>`, 'pill', () => { ui.collapsed = false; savePrefs(); render(); },
+      { 'aria-expanded': 'false', title: 'Koltuk Bulucu panelini aç (Alt+Shift+K)', 'data-k': 'pill' });
   }
 
   function header(m) {
     const hd = h('header');
     const t = h('div', 't');
     const sub = m.j ? `${title(nameOf(m.j.o))} → ${title(nameOf(m.j.d))} · ${fmtDay(m.j.day)}` : 'ebilet\'te yolculuğunu ara';
-    t.innerHTML = `<b>Koltuk Bulucu</b><span>${esc(sub)}</span>`;
+    t.innerHTML = `<h2 tabindex="-1">Koltuk Bulucu</h2><span>${esc(sub)}</span>`;
     hd.appendChild(t);
-    hd.appendChild(button(ui.settings ? '✕' : '⚙', 'icon', () => { ui.settings = !ui.settings; render(); }, { 'aria-label': ui.settings ? 'Ayarları kapat' : 'Ayarlar' }));
-    hd.appendChild(button('–', 'icon', () => { ui.collapsed = true; savePrefs(); render(); }, { 'aria-label': 'Küçült' }));
+    const setLabel = ui.settings ? 'Ayarları kapat' : 'Ayarlar';
+    hd.appendChild(button(ui.settings ? '✕' : '⚙', 'icon', () => { ui.settings = !ui.settings; render(); },
+      { 'aria-label': setLabel, title: setLabel, 'aria-expanded': String(ui.settings), 'data-k': 'settings' }));
+    hd.appendChild(button('–', 'icon', () => { ui.collapsed = true; savePrefs(); render(); },
+      { 'aria-label': 'Küçült', title: 'Küçült', 'aria-expanded': 'true', 'data-k': 'min' }));
     return hd;
   }
 
@@ -761,17 +880,17 @@ button{font:inherit}
     if (m.next) {
       c.innerHTML = `<div class="lab">Sıradaki arama · ${m.done + 1} / ${total}</div>` +
         `<div class="route">${esc(title(nameOf(m.next.a)))} → ${esc(title(nameOf(m.next.b)))}</div>` +
-        `<div class="bar"><i style="width:${pct}%"></i></div>`;
+        `<div class="bar" role="progressbar" aria-label="Arama ilerlemesi" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${m.done}" aria-valuetext="${m.done} / ${total} arama yapıldı"><i style="width:${pct}%"></i></div>`;
       const a = h('div', 'acts');
-      a.appendChild(button('Formu doldur', 'btn primary', () => { ui.lastFilledKey = `${m.next.a}>${m.next.b}|${m.j.day}`; prefill(m.next.a, m.next.b); }));
+      a.appendChild(button('Formu doldur', 'btn primary', () => { ui.lastFilledKey = `${m.next.a}>${m.next.b}|${m.j.day}`; prefill(m.next.a, m.next.b); }, { 'data-k': 'fill' }));
       a.appendChild(button('Atla', 'btn', () => { store.searched[searchedKey(m.next.a, m.next.b, m.j.day)] = Date.now(); ui.fillMsg = ''; save(); render(); }));
       c.appendChild(a);
       c.appendChild(h('div', 'msg' + (/yanıt vermedi|bulunamadı/.test(ui.fillMsg) ? ' err' : ''),
         esc(ui.fillMsg || 'Form dolunca ebilet\'te Enter\'a bas; sonuç kendiliğinden okunur.')));
     } else {
-      c.innerHTML = `<div class="lab">Tüm aramalar tamam · ${total}</div><div class="bar"><i style="width:100%"></i></div>`;
+      c.innerHTML = `<div class="lab">Tüm aramalar tamam · ${total}</div><div class="bar" aria-hidden="true"><i style="width:100%"></i></div>`;
       const a = h('div', 'acts');
-      a.appendChild(button('Hepsini yeniden kontrol et', 'btn', recheckAll));
+      a.appendChild(button('Hepsini yeniden kontrol et', 'btn', recheckAll, { 'data-k': 'fill' }));
       c.appendChild(a);
     }
     return c;
@@ -792,7 +911,7 @@ button{font:inherit}
       if (state.lastSearch) v.appendChild(button('Seferlere git', 'btn primary', () => { ui.tab = 'trains'; render(); }));
       return v;
     }
-    v.appendChild(h('div', 'sec', 'Hedefler'));
+    v.appendChild(h('h3', 'sec', 'Hedefler'));
     const w = CFG.windowMin * 60000;
     for (const id of m.j.ticks.slice().sort((x, y) => (tickDep(x) || 0) - (tickDep(y) || 0))) {
       const t0 = tickDep(id);
@@ -805,7 +924,8 @@ button{font:inherit}
       } else if (m.next) st = '<span class="wait">aramalar sürüyor…</span>';
       else st = '<span class="bad">şu an yer yok</span>';
       const row = h('div', 'target', `<span class="tm">${fmtTime(t0)}</span><span class="st">${st}</span>`);
-      row.appendChild(button('✕', 'icon', () => removeTick(id), { 'aria-label': 'Hedefi kaldır' }));
+      const rm = `${fmtTime(t0)} hedefini kaldır`;
+      row.appendChild(button('✕', 'icon', () => removeTick(id), { 'aria-label': rm, title: rm, 'data-k': 'rm:' + id }));
       v.appendChild(row);
     }
 
@@ -818,18 +938,20 @@ button{font:inherit}
     }
 
     const seg = h('div', 'seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Sıralama');
     for (const [k, s] of Object.entries(SORTS)) seg.appendChild(button(s.label, '', () => { ui.sort = k; render(); }, { 'aria-pressed': String(ui.sort === k) }));
     v.appendChild(seg);
     const shown = ui.showAll ? m.routes : m.routes.slice(0, 5);
     shown.forEach((r, i) => v.appendChild(routeCard(r, i === 0)));
-    if (m.routes.length > 5) v.appendChild(button(ui.showAll ? 'Daha az göster' : `Tüm rotalar (${m.routes.length})`, 'btn', () => { ui.showAll = !ui.showAll; render(); }));
+    if (m.routes.length > 5) v.appendChild(button(ui.showAll ? 'Daha az göster' : `Tüm rotalar (${m.routes.length})`, 'btn', () => { ui.showAll = !ui.showAll; render(); }, { 'aria-expanded': String(ui.showAll), 'data-k': 'more' }));
     return v;
   }
 
   function routeCard(r, best) {
-    const c = h('div', 'rc' + (best ? ' best' : ''));
+    const c = h('article', 'rc' + (best ? ' best' : ''));
     const kind = r.tickets === 1 ? 'tek bilet' : `${r.tickets} bilet · ${r.changes ? `${r.changes} aktarma` : 'aynı tren'}`;
-    c.innerHTML = `<div class="rh"><span class="price">${fmtPrice(r.price)}</span><span class="times">${fmtTime(r.dep)} → ${fmtTime(r.arr)}</span></div>` +
+    c.innerHTML = `<h4 class="rh"><span class="price">${fmtPrice(r.price)}</span><span class="times">${fmtTime(r.dep)} → ${fmtTime(r.arr)}</span></h4>` +
       `<div class="meta">${fmtDur(r.arr - r.dep)} · ${kind} · ${r.seats} koltuk</div>`;
     const tl = h('div', 'tl');
     r.legs.forEach((l, i) => {
@@ -864,7 +986,7 @@ button{font:inherit}
     }
     const tickable = isJourneySearch(ls);
     const wrongDay = J() && J().day !== ls.day;
-    v.appendChild(h('div', 'sec', `Son arama: ${esc(title(nameOf(ls.a)))} → ${esc(title(nameOf(ls.b)))} · ${esc(fmtDay(ls.day))}`));
+    v.appendChild(h('h3', 'sec', `Son arama: ${esc(title(nameOf(ls.a)))} → ${esc(title(nameOf(ls.b)))} · ${esc(fmtDay(ls.day))}`));
     if (wrongDay) {
       v.appendChild(h('div', 'warnbox', `<b>Farklı gün</b>Bu arama ${esc(fmtDay(ls.day))} için, yolculuğun ${esc(fmtDay(J().day))}. Formdaki tarihi düzeltip tekrar ara.`));
     } else if (!tickable) {
@@ -889,7 +1011,10 @@ button{font:inherit}
         row.setAttribute('role', 'checkbox');
         row.setAttribute('aria-checked', String(on));
         row.tabIndex = 0;
-        row.appendChild(h('span', 'box', on ? '✓' : ''));
+        row.dataset.k = 'row:' + t.id;
+        const box = h('span', 'box', on ? '✓' : '');
+        box.setAttribute('aria-hidden', 'true');
+        row.appendChild(box);
         row.addEventListener('click', () => toggleTick(t));
         row.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleTick(t); } });
       }
@@ -918,7 +1043,7 @@ button{font:inherit}
     const ls = state.lastSeat;
     if (!ls) return v;
     const { seats } = ls;
-    v.appendChild(h('div', 'sec', 'Son açılan koltuk haritası'));
+    v.appendChild(h('h3', 'sec', 'Son açılan koltuk haritası'));
     const b = h('div', 'seats');
     b.innerHTML = `<div class="ok"><b>Boş koltuklar (${seats.free})</b></div>` +
       ([...seats.cars.entries()].map(([c, l]) => `<div>Vagon ${esc(c)}: ${l.map(esc).join(', ')}</div>`).join('') || '<div>—</div>') +
@@ -956,7 +1081,7 @@ button{font:inherit}
   /* ---------- Ayarlar ---------- */
   function settingsView() {
     const v = h('div', 'set');
-    v.appendChild(h('div', 'sec', 'Ayarlar'));
+    v.appendChild(h('h3', 'sec', 'Ayarlar'));
     const num = (key, label, hint, min, max) => {
       const l = h('label', null, `<span>${label}<small>${hint}</small></span>`);
       const i = document.createElement('input');
@@ -971,12 +1096,22 @@ button{font:inherit}
     num('windowMin', 'Saat penceresi (dk)', 'Tik attığın kalkışın bu kadar öncesi/sonrası da sayılır', 0, 360);
     num('minTransferMin', 'En az aktarma süresi (dk)', 'Başka trene geçerken gereken süre', 0, 120);
     num('maxWaitMin', 'En çok bekleme (dk)', 'Bir istasyonda beklenebilecek en uzun süre', 15, 720);
-    const l = h('label', null, '<span>Sıradaki aramayı forma yaz<small>Her aramadan sonra formu otomatik doldurur</small></span>');
-    const cb = document.createElement('input');
-    cb.type = 'checkbox'; cb.checked = !!CFG.autoFill;
-    cb.addEventListener('change', () => { CFG.autoFill = cb.checked; store.settings.autoFill = cb.checked; save(); });
-    l.appendChild(cb);
-    v.appendChild(l);
+    const check = (key, label, hint, after) => {
+      const l = h('label', null, `<span>${label}<small>${hint}</small></span>`);
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!CFG[key];
+      cb.addEventListener('change', () => { CFG[key] = cb.checked; store.settings[key] = cb.checked; save(); if (after) after(cb.checked); });
+      l.appendChild(cb);
+      v.appendChild(l);
+    };
+    check('autoFill', 'Sıradaki aramayı forma yaz', 'Her aramadan sonra formu otomatik doldurur');
+    const voice = trVoice();
+    check('speak', 'Sesli bildirim', 'Arama sonuçlarını, açılan yerleri ve hataları Türkçe sesle okur',
+      (on) => { if (on) say('Sesli bildirim açık.'); });
+    if (!voice) {
+      v.appendChild(h('div', 'note', 'Bu tarayıcıda cihazda çalışan bir Türkçe ses bulunamadı; sesli bildirim sessiz kalır. ' +
+        'Ekran okuyucu kullanıyorsan duyurular yine okunur. Türkçe sesi işletim sisteminin dil ayarlarından ekleyebilirsin.'));
+    }
     const a = h('div', 'acts');
     a.style.marginTop = '14px';
     a.appendChild(button('Bitti', 'btn primary', () => { ui.settings = false; render(); }));
@@ -984,8 +1119,10 @@ button{font:inherit}
       store.pairs = {}; store.searched = {}; store.journey = null; store.log = [];
       state.lastSearch = null; ui.fillMsg = ''; ui.lastFilledKey = null; ui.settings = false;
       save(); render();
+      announce('Tüm veriler silindi.');
     }));
     v.appendChild(a);
+    v.appendChild(h('div', 'note', 'Kısayol: <b>Alt+Shift+K</b> paneli açar ve klavye odağını panele getirir. Sekmeler arasında ok tuşlarıyla geçilir.'));
     v.appendChild(h('div', 'note', 'Veriler yalnızca bu tarayıcıda, 6 saat tutulur. Script siteye kendisi istek atmaz.'));
     return v;
   }
@@ -993,5 +1130,5 @@ button{font:inherit}
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[koltuk-bulucu] v0.8.2 yüklendi — siteye istek atmaz; her aramayı siz başlatırsınız.', 'color:#e30a17');
+  console.info('%c[koltuk-bulucu] v0.9.0 yüklendi — siteye istek atmaz; her aramayı siz başlatırsınız. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

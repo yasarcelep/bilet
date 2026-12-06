@@ -1,11 +1,11 @@
 {
   "name": "ebilet-koltuk-bulucu",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "private": true,
   "description": "ebilet için resmi olmayan koltuk bulucu userscript'i ve testleri",
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js",
-    "build": "node scripts/build-index.js"
+    "build": "node scripts/build.js"
   },
   "engines": {
     "node": ">=20"
