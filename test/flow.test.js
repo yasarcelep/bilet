@@ -130,4 +130,30 @@ describe('arama akışı ve takip', () => {
     assert.match(t, /🔔 zil/);
     assert.match(t, /Hepsini yeniden kontrol et/);
   });
+
+  it('ilerleme sayacı yolculukla ilgisiz aramaları saymaz', async () => {
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'BOZ', 'ANK');   // the way back, same day: not part of this journey
+    await H.search(win, server, 'ANK', 'BOZ');
+    H.tick(win, '18:30');
+    assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 4/);
+  });
+
+  it('aramalar sürdükçe yolculuk 6 saat dolunca silinmez', async () => {
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'BOZ');
+    H.tick(win, '18:30');
+    // the journey was started 5.5 hours ago; the user is still searching
+    const st = H.snapshotStorage(win);
+    const data = JSON.parse(st['tcddSplit.v6']);
+    data.journey.ts = Date.now() - 5.5 * 3600e3;
+    st['tcddSplit.v6'] = JSON.stringify(data);
+    const later = await H.openPage(server, { storage: st });
+    await H.search(later, server, 'ANK', 'ESK');
+    // an hour after that search
+    const shifted = (w) => { const now = w.Date.now; w.Date.now = () => now() + 3600e3; };
+    const again = await H.openPage(server, { storage: H.snapshotStorage(later), beforeScript: shifted });
+    assert.match(H.text(again, 'header'), /Ankara Gar → Bozüyük YHT/);
+  });
 });
