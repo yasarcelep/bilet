@@ -52,10 +52,12 @@ describe('form doldurma', () => {
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'first fill', 6000);
     await H.search(win, server, 'ANK', 'ESK');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'second fill', 6000);
-    await H.search(win, server, 'ANK', 'POL');
-    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ERYAMAN YHT'), 'third fill', 6000);
+    await H.search(win, server, 'ANK', 'POL');  // seats: Polatlı → Bozüyük right away
+    await H.waitFor(() => filled(win, 'POLATLI YHT', 'BOZÜYÜK YHT'), 'third fill', 6000);
+    await H.search(win, server, 'POL', 'BOZ');
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ERYAMAN YHT'), 'fourth fill', 6000);
     await H.search(win, server, 'ANK', 'ERY');  // "no service"
-    await H.waitFor(() => filled(win, 'POLATLI YHT', 'BOZÜYÜK YHT'), 'moves on after no-service', 6000);
+    await H.waitFor(() => filled(win, 'ESKİŞEHİR', 'BOZÜYÜK YHT'), 'moves on after no-service', 6000);
     assert.equal(win.document.getElementById('searchSeferButton').clicks, 0);
   });
 
@@ -117,12 +119,13 @@ describe('form doldurma', () => {
     const win = await H.openPage(server, { form: true, missing: ['ESK'] });
     await H.search(win, server, 'ANK', 'BOZ');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'skips Ankara Gar → Eskişehir', 9000);
-    await H.search(win, server, 'ANK', 'POL');     // Polatlı now reached: Polatlı → Eskişehir comes later
-    await H.search(win, server, 'ANK', 'ERY');
+    await H.search(win, server, 'ANK', 'POL');
     await H.waitFor(() => filled(win, 'POLATLI YHT', 'BOZÜYÜK YHT'), 'Polatlı → Bozüyük', 6000);
     await H.search(win, server, 'POL', 'BOZ');
+    await H.waitFor(() => filled(win, 'ANKARA GAR', 'ERYAMAN YHT'), 'Ankara Gar → Eryaman', 6000);
     const t0 = Date.now();
-    await H.waitFor(() => H.phase(win) === 'done', 'Polatlı → Eskişehir and Eskişehir → Bozüyük skipped', 6000);
+    await H.search(win, server, 'ANK', 'ERY');
+    await H.waitFor(() => H.phase(win) === 'done', 'Eskişehir → Bozüyük skipped', 6000);
     assert.ok(Date.now() - t0 < 3500, 'known missing: no waiting for the list');
     assert.match(H.text(win, '.next .warnbox'), /ebilet'te bulunamadı: Eskişehir .*2 arama atlandı/);
   });

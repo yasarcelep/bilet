@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Bilet Bul: ebilet için koltuk bulucu (resmi değil)
 // @namespace    tcdd-split-seat
-// @version      0.12.0
+// @version      0.13.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet-bul
 // @supportURL   https://github.com/yasarcelep/bilet-bul/issues
@@ -77,18 +77,19 @@
    *                               dep, arr, ts }                        *
    *  searched: "a>b|day"     -> ts   (a search covers every train)      *
    *  missed:   "a>b|day"     -> station id not in ebilet's list (skipped)*
+   *  failed:   "a>b|day"     -> HTTP status ebilet refused it with (skipped)*
    *  journey:  { o, d, day, range:{from,to}|null, trains:[trainId],    *
    *              trainStops:{id:[stops]}, deps:{id:ms}, ts }            *
    *  log:      [{ ts, a, b, day, kind, n, free, status, changes }]      *
    * ------------------------------------------------------------------ */
-  function emptyStore() { return { pairs: {}, searched: {}, missed: {}, names: {}, journey: null, log: [] }; }
+  function emptyStore() { return { pairs: {}, searched: {}, missed: {}, failed: {}, names: {}, journey: null, log: [] }; }
   function load() {
     try {
       const s = Object.assign(emptyStore(), JSON.parse(localStorage.getItem(CFG.storeKey)) || {});
       const now = Date.now();
       for (const k of Object.keys(s.pairs)) if (now - s.pairs[k].ts > CFG.maxAgeMs) delete s.pairs[k];
       for (const k of Object.keys(s.searched)) if (now - s.searched[k] > CFG.maxAgeMs) delete s.searched[k];
-      for (const k of Object.keys(s.missed)) if (!s.searched[k]) delete s.missed[k];
+      for (const m of [s.missed, s.failed]) for (const k of Object.keys(m)) if (!s.searched[k]) delete m[k];
       if (s.journey && (now - (s.journey.ts || 0) > CFG.maxAgeMs || !Array.isArray(s.journey.trains))) s.journey = null;
       s.log = (s.log || []).filter((e) => now - e.ts <= CFG.maxAgeMs).slice(-40);
       return s;
@@ -121,6 +122,7 @@
         try { resp = JSON.parse(respText); } catch (e) { /* not JSON */ }
         if (status === 200 && body && resp) onSearch(body, resp);
         else if (body && resp && resp.code === 604) onSearch(body, { trainLegs: [] }); // "no journeys match": an empty result
+        else if (body && status >= 400 && status < 500 && ![401, 403, 408, 429].includes(status)) onSearchRefused(status, resp, body);
         else onSearchFail(status, resp, body);
       } else if (status === 200 && CFG.seatMatch.test(url) && !/availability/i.test(url)) {
         onSeatMap(JSON.parse(respText));
@@ -133,11 +135,12 @@
     if (store.log.length > 40) store.log.splice(0, store.log.length - 40);
   }
 
+  const whyOf = (resp) => (resp && (resp.message || resp.error) ? String(resp.message || resp.error).slice(0, 80) : '');
   function onSearchFail(status, resp, body) {
-    const why = resp && (resp.message || resp.error) ? ` — ${String(resp.message || resp.error).slice(0, 80)}` : '';
+    const why = whyOf(resp) ? ` — ${whyOf(resp)}` : '';
     const route = body && (body.searchRoutes || [])[0];
     if (route) {
-      addLog({ a: route.departureStationId, b: route.arrivalStationId, day: dayOf(route.departureDate), kind: 'error', status });
+      addLog({ a: route.departureStationId, b: route.arrivalStationId, day: dayOf(route.departureDate), kind: 'error', status, why: whyOf(resp) });
       save();
     }
     ui.fill = null;
@@ -145,6 +148,28 @@
     log('search failed', status, resp);
     render();
     announce(ui.fillMsg, true);
+  }
+
+  // ebilet refused one of the journey's pieces (HTTP 4xx that is not "no
+  // journeys", a sign-in or a rate limit). Asking again gets the same answer,
+  // so it is skipped without waiting and listed when the searches end.
+  function onSearchRefused(status, resp, body) {
+    const route = (body.searchRoutes || [])[0];
+    const j = liveJ();
+    if (!route || !j || ui.paused) return onSearchFail(status, resp, body);
+    const a = route.departureStationId, b = route.arrivalStationId, day = dayOf(route.departureDate);
+    if (day !== j.day || (a === j.o && b === j.d) || !onLine({ a, b })) return onSearchFail(status, resp, body);
+    if (route.departureStationName) store.names[a] = route.departureStationName;
+    if (route.arrivalStationName) store.names[b] = route.arrivalStationName;
+    const k = searchedKey(a, b, day);
+    store.searched[k] = Date.now();
+    store.failed[k] = status;
+    addLog({ a, b, day, kind: 'error', status, why: whyOf(resp), skipped: true });
+    Object.assign(ui, { fill: null, fillMsg: '', lastFilledKey: null });
+    save(); render();
+    const m = model();
+    announce(`ebilet ${title(nameOf(a))} → ${title(nameOf(b))} aramasına hata verdi (HTTP ${status}), arama atlandı.` +
+      (m.phase === 'done' ? ' Aramalar bitti.' : ''));
   }
 
   const xo = XMLHttpRequest.prototype.open;
@@ -264,11 +289,13 @@
     const m = Math.round((Date.now() - ts) / 60000);
     return m < 1 ? 'az önce' : m < 60 ? `${m} dk önce` : `${Math.floor(m / 60)} sa önce`;
   };
-  // Forget that these pairs were searched, so the panel asks for them again.
-  function recheck(pairs) {
+  // Forget that these pairs were searched, so the panel asks for them again;
+  // first (default: the same pairs) are asked before anything else.
+  function recheck(pairs, first) {
     const j = J();
     if (!j) return;
-    for (const [a, b] of pairs) { delete store.searched[searchedKey(a, b, j.day)]; delete store.missed[searchedKey(a, b, j.day)]; }
+    for (const [a, b] of pairs) for (const m of [store.searched, store.missed, store.failed]) delete m[searchedKey(a, b, j.day)];
+    j.again = (first || pairs).map(([a, b]) => [a, b]);
     ui.lastFilledKey = null;
     ui.fillMsg = '';
     ui.fill = null;
@@ -318,6 +345,7 @@
     addLog({ a, b, day, kind: trains.length ? 'ok' : 'empty', n: trains.length, free, changes });
     store.searched[searchedKey(a, b, day)] = now;
     delete store.missed[searchedKey(a, b, day)];
+    delete store.failed[searchedKey(a, b, day)];
     if (J() && J().day === day) J().ts = now;   // still in use: keep it past maxAgeMs
     save();
     const ls = { a, b, day, trains };
@@ -373,7 +401,7 @@
   // those in the departure-time range kept from the same trip before.
   function startJourney(ls) {
     const old = sameJourney(ls) ? J() : null;
-    const j = { o: ls.a, d: ls.b, day: ls.day, range: (old && old.range) || null, trains: [], trainStops: {}, deps: {}, ts: Date.now() };
+    const j = { o: ls.a, d: ls.b, day: ls.day, range: (old && old.range) || null, again: (old && old.again) || [], trains: [], trainStops: {}, deps: {}, ts: Date.now() };
     for (const t of ls.trains) {
       j.trains.push(t.id);
       j.trainStops[t.id] = stopsOf(t).map((s) => ({ id: s.id, name: s.name }));
@@ -442,13 +470,11 @@
     const stations = journeyStations();
     const edges = buildEdges(stations);
     const routes = [];
-    const reached = new Set([j.o]);
     const sameTrainDirect = (x, y) => {
       const p = seatsOf(store.pairs[pairKey(x.train, x.a, y.b)]);
       return p && p.usable > 0;
     };
     const dfs = (st, arrT, last, legs) => {
-      if (legs.length) reached.add(st);
       if (st === j.d) { routes.push(legs); return; }
       if (legs.length >= CFG.maxLegs || routes.length > 400) return;
       for (const e of edges.get(st) || []) {
@@ -464,7 +490,7 @@
       }
     };
     dfs(j.o, null, null, []);
-    return { stations, reached, routes: routes.map(summarize) };
+    return { stations, routes: routes.map(summarize) };
   }
 
   function summarize(legs) {
@@ -487,19 +513,78 @@
     tickets: { label: 'En az bilet', fn: (x, y) => x.tickets - y.tickets || x.changes - y.changes || (x.price ?? 1e12) - (y.price ?? 1e12) },
   };
 
-  // Next search: an unsearched pair starting at a reachable station,
-  // earliest station first, farthest destination first.
-  function nextSearch(found) {
-    const j = J();
-    const st = found.stations;
-    const todo = [];
-    for (let i = 0; i < st.length - 1; i++) {
-      if (!found.reached.has(st[i])) continue;
-      for (let k = st.length - 1; k > i; k--) {
-        if (!store.searched[searchedKey(st[i], st[k], j.day)]) todo.push({ a: st[i], b: st[k] });
+  // ebilet's own list of the pairs it sells, which the site keeps in
+  // localStorage ("vuex" → station.fromToStations[].pairs: the stations each
+  // one sells tickets to). Read only, never fetched. Without it every pair counts.
+  const sold = { at: 0, map: null };
+  function soldMap() {
+    if (sold.map || Date.now() - sold.at < 30000) return sold.map;
+    sold.at = Date.now();
+    try {
+      const v = JSON.parse(localStorage.getItem('vuex') || 'null');
+      const list = v && v.station && v.station.fromToStations;
+      const map = new Map();
+      for (const s of Array.isArray(list) ? list : []) {
+        if (Array.isArray(s.pairs) && s.pairs.length) map.set(Number(s.id), new Set(s.pairs.map(Number)));
+      }
+      if (map.size) sold.map = map;
+    } catch (e) { /* not there or not JSON */ }
+    return sold.map;
+  }
+  const sells = (a, b) => { const m = soldMap(), to = m && m.get(Number(a)); return !to || to.has(Number(b)); };
+
+  // Does this train already have a route from o to d on its own (seat changes only)?
+  function ownRoute(all, o, d, free) {
+    const stops = all.slice(Math.max(0, all.indexOf(o)));
+    const legs = new Map([[o, 0]]);
+    for (let i = 0; i < stops.length; i++) {
+      if (!legs.has(stops[i])) continue;
+      for (let k = i + 1; k < stops.length; k++) {
+        const n = legs.get(stops[i]) + 1;
+        if (free(stops[i], stops[k]) && !(legs.get(stops[k]) <= n)) legs.set(stops[k], n);
       }
     }
-    return { next: todo[0] || null, left: todo.length };
+    return legs.get(d) <= CFG.maxLegs;
+  }
+
+  // Next search: first the pairs asked for again (Tekrar kontrol et, Tekrar
+  // dene) and the trip itself; then only for the trains still full (no route
+  // on the same train), each with its own stops:
+  //   1. origin → a stop, farthest stop first; right after it that stop →
+  //      destination, if a full train has a seat on the first piece (2 tickets);
+  //   2. later stops → destination, for full trains that can leave the origin;
+  //   3. the middle piece between the two (3 tickets).
+  // Pairs ebilet does not sell are left out; one search answers for every train.
+  // left counts what is planned now: it shrinks as the pieces come in.
+  function nextSearch(found) {
+    const j = J(), o = j.o, d = j.d;
+    const asked = (a, b) => !!store.searched[searchedKey(a, b, j.day)];
+    // seats count once the pair is searched (again): after a re-check old ones do not
+    const free = (t) => (a, b) => { const p = asked(a, b) && seatsOf(store.pairs[pairKey(t, a, b)]); return !!(p && p.usable > 0); };
+    const stops = new Map(j.trains.map((t) => [t, (j.trainStops[t] || []).map((s) => s.id)]));
+    const full = j.trains.filter((t) => inRange(j.deps[t], j.range) && stops.get(t).length > 1 && !ownRoute(stops.get(t), o, d, free(t)));
+    const plan = [];
+    const add = (a, b, ready, any) => {
+      if (a !== b && !asked(a, b) && (any || sells(a, b)) && !plan.some((x) => x.a === a && x.b === b)) plan.push({ a, b, ready });
+    };
+    for (const [a, b] of (j.again || []).concat([[o, d]])) add(a, b, true, true);
+    const mids = found.stations.filter((m) => m !== o && m !== d).reverse();
+    const at = (m) => full.filter((t) => stops.get(t).includes(m));
+    for (const m of mids) {
+      if (!at(m).length || !sells(o, m)) continue;
+      if (!asked(o, m)) { add(o, m, true); add(m, d, false); }
+      else if (at(m).some((t) => free(t)(o, m))) add(m, d, true);
+    }
+    const ends = full.map((t) => {
+      const st = stops.get(t), f = free(t);
+      return { st, A: st.filter((x) => x !== o && x !== d && f(o, x)), B: st.filter((x) => x !== o && x !== d && f(x, d)) };
+    });
+    for (const m of mids) {
+      if (ends.some(({ st, A }) => st.includes(m) && A.some((a) => st.indexOf(a) < st.indexOf(m)))) add(m, d, true);
+    }
+    for (const { st, A, B } of ends) for (const a of A) for (const b of B) if (st.indexOf(a) < st.indexOf(b)) add(a, b, true);
+    const next = plan.find((x) => x.ready) || null;
+    return { next: next && { a: next.a, b: next.b }, left: next ? plan.length : 0 };
   }
 
   /* ------------------------------------------------------------------ *
@@ -1160,8 +1245,9 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
       return c;
     }
     const c = h('div', 'next done');
-    const miss = missedOf(m);
-    c.innerHTML = `<div class="lab">${miss.length ? `Aramalar bitti · ${total - miss.length} / ${total} yapıldı` : `Tüm aramalar tamam · ${total}`}</div>` +
+    const { miss, fail } = skippedOf(m);
+    const skipped = miss.length + fail.length;
+    c.innerHTML = `<div class="lab">${skipped ? `Aramalar bitti · ${total - skipped} / ${total} yapıldı` : `Tüm aramalar tamam · ${total}`}</div>` +
       '<div class="bar" aria-hidden="true"><i style="width:100%"></i></div>';
     if (!ui.rangeEdit) {
       if (miss.length) {
@@ -1169,8 +1255,13 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
         c.appendChild(h('div', 'warnbox miss', `<b>ebilet'te bulunamadı: ${names.join(', ')}</b>` +
           `Bu ${names.length > 1 ? 'istasyonlar' : 'istasyon'} ebilet'in istasyon listesinde çıkmadı, ${miss.length} arama atlandı.`));
       }
+      if (fail.length) {
+        c.appendChild(h('div', 'warnbox miss', `<b>ebilet hata verdi: ${fail.map((x) => routeOf(x.a, x.b)).join(', ')}</b>` +
+          `ebilet ${fail.length > 1 ? 'bu aramalara' : 'bu aramaya'} sonuç yerine hata döndü (HTTP ${[...new Set(fail.map((x) => x.status))].join(', ')}), ` +
+          `${fail.length > 1 ? 'aramalar' : 'arama'} atlandı.`));
+      }
       const a = h('div', 'acts');
-      if (miss.length) a.appendChild(button('Tekrar dene', 'btn primary', () => recheck(miss.map((x) => [x.a, x.b])), { 'data-k': 'retry', title: 'Atlanan aramaları yeniden dene' }));
+      if (skipped) a.appendChild(button('Tekrar dene', 'btn primary', () => recheck(miss.concat(fail).map((x) => [x.a, x.b])), { 'data-k': 'retry', title: 'Atlanan aramaları yeniden dene' }));
       a.appendChild(button('Hepsini yeniden kontrol et', 'btn', recheckAll, { 'data-k': 'fill' }));
       c.appendChild(a);
     }
@@ -1178,25 +1269,27 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     return c;
   }
 
-  // The journey's searches skipped because a station was not in ebilet's list.
-  function missedOf(m) {
-    const out = [];
-    if (!m.found) return out;
+  // The journey's skipped searches: a station not in ebilet's list (miss) or
+  // a search ebilet refused (fail).
+  function skippedOf(m) {
+    const miss = [], fail = [];
+    if (!m.found) return { miss, fail };
     const st = m.found.stations;
     for (let i = 0; i < st.length - 1; i++) {
       for (let k = i + 1; k < st.length; k++) {
-        const x = store.missed[searchedKey(st[i], st[k], m.j.day)];
-        if (x != null) out.push({ a: st[i], b: st[k], st: x });
+        const key = searchedKey(st[i], st[k], m.j.day);
+        if (store.missed[key] != null) miss.push({ a: st[i], b: st[k], st: store.missed[key] });
+        else if (store.failed[key] != null) fail.push({ a: st[i], b: st[k], status: store.failed[key] });
       }
     }
-    return out;
+    return { miss, fail };
   }
 
   function recheckAll() {
     const st = journeyStations();
     const pairs = [];
     for (let i = 0; i < st.length - 1; i++) for (let k = i + 1; k < st.length; k++) pairs.push([st[i], st[k]]);
-    recheck(pairs);
+    recheck(pairs, [[J().o, J().d]]);   // the whole trip first; the pieces are planned from its answer
   }
 
   /* ---------- Rotalar ---------- */
@@ -1309,7 +1402,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
       if (e.kind === 'ok') res = e.free ? `${e.n} tren · <span class="ok">yer olan: ${e.free}</span>` : `${e.n} tren · <span class="wait">hepsi dolu</span>`;
       else if (e.kind === 'empty') res = '<span class="bad">sefer yok</span>';
       else if (e.kind === 'missed') res = `<span class="wait">atlandı · ${esc(title(nameOf(e.st)))} ebilet'te bulunamadı</span>`;
-      else res = `<span class="bad">hata (HTTP ${esc(e.status)})</span>`;
+      else res = `<span class="bad">${e.skipped ? 'atlandı · ' : ''}hata (HTTP ${esc(e.status)}${e.why ? ` · ${esc(e.why)}` : ''})</span>`;
       const other = liveJ() && e.day !== liveJ().day ? ` <span class="wait">· ${esc(fmtDay(e.day))}</span>` : '';
       const d = h('div', 'log', `<span class="w">${fmtTime(e.ts)}</span>${esc(title(nameOf(e.a)))} → ${esc(title(nameOf(e.b)))}${other}<br><span style="padding-left:44px;display:inline-block">${res}</span>`);
       for (const c of (e.changes || []).slice(0, 5)) {
@@ -1362,7 +1455,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     a.style.marginTop = '14px';
     a.appendChild(button('Bitti', 'btn primary', () => { ui.settings = false; render(); }));
     a.appendChild(button('Tüm verileri sil', 'btn', () => {
-      store.pairs = {}; store.searched = {}; store.missed = {}; store.journey = null; store.log = [];
+      store.pairs = {}; store.searched = {}; store.missed = {}; store.failed = {}; store.journey = null; store.log = [];
       state.lastSearch = null; ui.settings = false;
       Object.assign(ui, { fillMsg: '', lastFilledKey: null, live: false, paused: false, fill: null, rangeEdit: null, tab: null });
       save(); render();
@@ -1377,5 +1470,5 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   /* ------------------------------------------------------------------ */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render, { once: true });
   else render();
-  console.info('%c[bilet-bul] v0.12.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
+  console.info('%c[bilet-bul] v0.13.0 yüklendi — siteye istek atmaz; her aramayı sen başlatırsın. Panel: Alt+Shift+K.', 'color:#e30a17');
 })();

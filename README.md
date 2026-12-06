@@ -59,7 +59,7 @@ Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık o
 1. ebilet'te yolculuğunu her zamanki gibi ara, ör. Ankara Gar → Bozüyük YHT. Panel o günün **bütün kalkışlarına** bakar; saat seçmen gerekmez.
 2. Paneldeki kutu sıradaki ara parçayı gösterir, forma yazar ve ebilet'in Ara düğmesini öne çıkarır (sayfanın geri kalanı kararır). **Enter tuşuna bas.** Sonuç kendiliğinden okunur, sıradaki arama gelir.
 3. Aramalar sürerken panel yalnız sıradaki adımı gösterir. **Duraklat** ile istediğin an Rotalar, Seferler ve Geçmiş sekmelerine bakabilir, **Devam et** ile sürdürebilirsin.
-4. Belirli saatlerde gitmek istiyorsan **Kalkış saati → Aralık seç** ile en erken ve en geç kalkışı gir. Yalnız o aralıkta kalkan ilk biletler sayılır; **Tüm gün** ile geri alınır. Aralığı değiştirmek yeni arama gerektirmez.
+4. Belirli saatlerde gitmek istiyorsan **Kalkış saati → Aralık seç** ile en erken ve en geç kalkışı gir. Yalnız o aralıkta kalkan ilk biletler sayılır ve yalnız o trenler için arama yapılır; **Tüm gün** ile geri alınır. Aralığı daraltmak yeni arama gerektirmez, genişletince yeni kalkışların eksik parçaları sorulur.
 5. **Rotalar** sekmesi her aramadan sonra güncellenir. En ucuz, en erken varış ya da en az bilete göre sıralayabilirsin.
 6. Almadan önce rotanın altındaki **Tekrar kontrol et** ile koltukların hâlâ boş olduğunu doğrula. 20 dakikadan eski bilgiler uyarıyla gösterilir.
 
@@ -67,7 +67,9 @@ Sayfa açılınca panel formu doldurmaz, kendiliğinden bir şey aramaz. Yarım 
 
 **Geçmiş** sekmesi yapılan aramaları ve aradaki değişiklikleri gösterir (ör. "0 → 2 boş · yer açıldı"). Bir aramayı yapmak istemezsen **Atla**'ya bas.
 
-Bir ara istasyon ebilet'in istasyon listesinde çıkmazsa panel o aramayı beklemeden atlar, aynı istasyonun diğer aramalarını da denemeden geçer. Aramalar bitince hangi istasyonların bulunamadığını yazar; **Tekrar dene** yalnız atlanan aramaları yeniden sıraya koyar.
+**Hangi parçalar aranır.** Panel her istasyon çiftini tek tek denemez. Önce başlangıçtan en uzak ara durağa arar (ör. Ankara → Eskişehir); orada bir trende yer çıkarsa hemen o duraktan sona arar (Eskişehir → İstanbul). Sonra bir yakın durakla aynısını yapar. Yalnız hâlâ yeri olmayan trenlerin kendi durakları sorulur; başka tip bir trenin (ör. anahat treninin) durakları hızlı tren için aranmaz. ebilet'in satmadığı parçaları, sitenin tarayıcıda tuttuğu istasyon listesine bakarak atlar. "Sıradaki arama · 2 / 7" gibi sayaçtaki toplam, o ana kadarki plana göredir; parçalar geldikçe küçülebilir.
+
+Bir ara istasyon ebilet'in istasyon listesinde çıkmazsa ya da ebilet bir aramaya sonuç yerine hata verirse (ör. HTTP 400), panel o aramayı beklemeden atlar; istasyon bulunamadıysa aynı istasyonun diğer aramalarını da denemeden geçer. Aramalar bitince neyin atlandığını yazar; **Tekrar dene** yalnız atlanan aramaları yeniden sıraya koyar.
 
 Hiç yer yoksa ebilet'te seferin yanındaki 🔔 zil ile TCDD'nin boş yer bildirimini açabilir, bir süre sonra **Hepsini yeniden kontrol et**'e basabilirsin.
 
@@ -119,7 +121,7 @@ Testler scripti değiştirmeden çalıştırır. Yerel bir sunucu ebilet'in `tra
 |---|---|
 | `capture.test.js` | Yanıtların yakalanması, DSB koltukları ve ayarı, fiyatlar, "sefer yok" (HTTP 400 / 604), hatalar, fetch |
 | `routes.test.js` | Aynı trende koltuk değiştirme, aktarma ve bekleme, sıralama, ayarların etkisi, kalkış saati aralığı |
-| `flow.test.js` | Arama sırası, siteye istek atmaması, Atla, yenileme sonrası kalıcılık, tekrar kontrol, değişiklik takibi, yanlış tarih uyarısı, ilerleme sayacı |
+| `flow.test.js` | Arama sırası (ara duraklar, tren başına duraklar, ebilet'in satmadığı parçalar), HTTP 400'de atlama, siteye istek atmaması, Atla, yenileme sonrası kalıcılık, tekrar kontrol, değişiklik takibi, yanlış tarih uyarısı, ilerleme sayacı |
 | `prefill.test.js` | Forma yazma, Ara'ya odaklanma ama basmama, Ara'yı öne çıkaran karartma, sıradakine geçme, sıfırlanan formu yeniden doldurma, listede olmayan istasyonu atlayıp sonda söyleme ve Tekrar dene |
 | `ui.test.js` | Adımlar (başla, arama, duraklat, bitti), açılışta hiçbir şey yapmaması, yolculuk değiştirme, küçültme, ayarlar, veri silme, hata olmaması |
 | `a11y.test.js` | Duyurular, yeniden çizimde odak, sekmelerde ok tuşları, düğme adları, Alt+Shift+K, sesli bildirim |

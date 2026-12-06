@@ -98,7 +98,7 @@ describe('yakalama ve ayrıştırma', () => {
     assert.match(H.text(win, '.next'), /Site bu aramaya yanıt vermedi \(HTTP 500 — Internal error\)/);
     assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'the failed search is asked for again');
     H.openTab(win, 'Geçmiş');
-    assert.match(H.text(win), /Ankara Gar → Eskişehir hata \(HTTP 500\)/);
+    assert.match(H.text(win), /Ankara Gar → Eskişehir hata \(HTTP 500 · Internal error\)/);
   });
 
   it('fetch ile yapılan aramaları da yakalar', async () => {

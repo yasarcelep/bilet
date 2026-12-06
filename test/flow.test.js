@@ -12,16 +12,61 @@ describe('arama akışı ve takip', () => {
   after(() => server.close());
   beforeEach(() => server.reset());
 
-  it('aramaları en uzak parçadan başlayarak sırayla ister ve bitince durur', async () => {
+  it('aramaları ara duraklarla ister: önce en uzak durağa, yer çıkarsa oradan sona; bitince durur', async () => {
     const win = await H.openPage(server);
     await H.search(win, server, 'ANK', 'BOZ');
-    assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 4/);
+    assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 7/);
     const asked = await H.runAllSearches(win, server);
-    // Eryaman answers "no service"; the panel must move past it
-    assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'ANK>ERY', 'POL>BOZ', 'POL>ESK', 'ESK>BOZ']);
+    // Ankara → Eskişehir is full, so Eskişehir → Bozüyük waits; Ankara → Polatlı
+    // has seats, so Polatlı → Bozüyük comes right after it. Eryaman answers "no
+    // service"; the panel moves past it. Polatlı → Eskişehir bridges the 17:25.
+    assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'POL>BOZ', 'ANK>ERY', 'ESK>BOZ', 'POL>ESK']);
     assert.match(H.text(win, '.next'), /Tüm aramalar tamam · 7/);
     // never asks for pairs that start at a station it cannot reach (Eryaman)
     assert.ok(!server.scenario.requests.some((p) => p.startsWith('ERY>')));
+  });
+
+  it('yalnız yeri olmayan trenlerin kendi durakları aranır', async () => {
+    // only the 21:00 stops at Eryaman, and it has a seat end to end
+    server.scenario.seats['210566|ANK>BOZ'] = [4, 500];
+    for (const t of ['210462', '209996', '210116', '210294']) server.scenario.skips[t] = ['ERY'];
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'BOZ');
+    assert.deepEqual([...win.__tcddSplit.store.journey.trainStops[210462].map((s) => s.id)], [98, 244, 93, 1145]);
+    const asked = await H.runAllSearches(win, server);
+    assert.ok(!asked.some((p) => p.includes('ERY')), `asked ${asked.join(', ')}`);
+    assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'POL>BOZ', 'ESK>BOZ', 'POL>ESK']);
+  });
+
+  it("ebilet'in satmadığı parçayı aramaz (sitenin kendi istasyon listesinden)", async () => {
+    const S = { ANK: 98, ERY: 1306, POL: 244, ESK: 93, BOZ: 1145 };
+    const all = Object.values(S);
+    // the list ebilet keeps in localStorage: Ankara Gar does not sell to Eskişehir
+    const fromToStations = Object.entries(S).map(([k, id]) => ({ id, pairs: all.filter((x) => x !== id && !(k === 'ANK' && x === S.ESK)) }));
+    const win = await H.openPage(server, { storage: { vuex: JSON.stringify({ station: { fromToStations } }) } });
+    await H.search(win, server, 'ANK', 'BOZ');
+    const asked = await H.runAllSearches(win, server);
+    assert.deepEqual(asked, ['ANK>POL', 'POL>BOZ', 'ANK>ERY', 'ESK>BOZ', 'POL>ESK']);
+    assert.equal(H.routes(win).length, 6, 'the same routes without it');
+  });
+
+  it('ebilet bir aramaya hata verirse (HTTP 400) beklemeden atlar, sonda yazar; Tekrar dene yeniden sorar', async () => {
+    server.scenario.refuse.add('ANK>POL');
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'BOZ');
+    const asked = await H.runAllSearches(win, server);
+    assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'ANK>ERY'], 'moves on by itself');
+    assert.equal(H.phase(win), 'done');
+    assert.match(H.text(win, '.next'), /Aramalar bitti · 3 \/ 4 yapıldı/);
+    assert.match(H.text(win, '.next .warnbox'), /ebilet hata verdi: Ankara Gar → Polatlı YHT.*HTTP 400.*arama atlandı/);
+    H.openTab(win, 'Geçmiş');
+    assert.match(H.text(win), /Ankara Gar → Polatlı YHT atlandı · hata \(HTTP 400 · Geçersiz istek\)/);
+    server.scenario.refuse.clear();
+    H.clickText(win, '.next .btn', 'Tekrar dene');
+    assert.deepEqual(H.nextSearch(win), ['ANK', 'POL']);
+    await H.runAllSearches(win, server);
+    assert.equal(H.routes(win).length, 6);
+    assert.match(H.text(win, '.next'), /Tüm aramalar tamam/);
   });
 
   it('script siteye kendisi hiç istek atmaz', async () => {
@@ -133,7 +178,7 @@ describe('arama akışı ve takip', () => {
     await H.search(win, server, 'ANK', 'BOZ');
     await H.search(win, server, 'BOZ', 'ANK');   // the way back, same day: not part of this journey
     await H.search(win, server, 'ANK', 'BOZ');
-    assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 4/);
+    assert.match(H.text(win, '.next'), /Sıradaki arama · 2 \/ 7/);
   });
 
   it('aramalar sürdükçe yolculuk 6 saat dolunca silinmez', async () => {
@@ -151,6 +196,6 @@ describe('arama akışı ve takip', () => {
     const again = await H.openPage(server, { storage: H.snapshotStorage(later), beforeScript: shifted });
     assert.ok(again.__tcddSplit.store.journey, 'the journey is still stored');
     await H.search(again, server, 'ANK', 'BOZ');
-    assert.match(H.text(again, '.next'), /Sıradaki arama · 3 \/ 4/, 'and carries on');
+    assert.match(H.text(again, '.next'), /Sıradaki arama · 3 \/ 6/, 'and carries on');
   });
 });

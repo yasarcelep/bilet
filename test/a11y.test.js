@@ -136,8 +136,8 @@ describe('erişilebilirlik', () => {
     await H.search(win, server, 'ANK', 'BOZ');
     const bar = H.root(win).querySelector('[role=progressbar]');
     assert.equal(bar.getAttribute('aria-valuenow'), '1');
-    assert.equal(bar.getAttribute('aria-valuemax'), '4');
-    assert.equal(bar.getAttribute('aria-valuetext'), '1 / 4 arama yapıldı');
+    assert.equal(bar.getAttribute('aria-valuemax'), '7');
+    assert.equal(bar.getAttribute('aria-valuetext'), '1 / 7 arama yapıldı');
   });
 
   it('Alt+Shift+K küçültülmüş paneli açar ve odağı panele getirir', async () => {

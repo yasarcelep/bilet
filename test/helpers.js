@@ -47,7 +47,9 @@ function defaultScenario() {
       '210462|ESK>BOZ': [1, 160],
     },
     business: {},            // same shape as seats, for a BUSİNESS class
+    skips: {},               // trainId -> station keys the train passes without stopping
     noService: new Set(['ANK>ERY']),   // answered with HTTP 400 code 604
+    refuse: new Set(),       // answered with HTTP 400 (another code), every time
     failOnce: new Set(),     // answered once with HTTP 500
     requests: [],            // every search the server saw: "FROM>TO"
   };
@@ -58,8 +60,10 @@ function makeTrain(sc, id, from, to, date) {
   const day = date === NEXT_DAY_API ? 7 : 6;
   const base = Date.UTC(2026, 11, day, hh - 3, mm);
   const segments = [];
-  for (let i = ORDER.indexOf(from); i < ORDER.indexOf(to); i++) {
-    const a = ORDER[i], b = ORDER[i + 1];
+  const skip = sc.skips[id] || [];
+  const stops = ORDER.slice(ORDER.indexOf(from), ORDER.indexOf(to) + 1).filter((k) => k === from || k === to || !skip.includes(k));
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i], b = stops[i + 1];
     segments.push({
       id: Number(`${id}${i}`),
       departureTime: base + MIN_FROM_START[a] * 60000,
@@ -105,6 +109,7 @@ async function startServer() {
         sc.requests.push(pair);
         if (sc.failOnce.has(pair)) { sc.failOnce.delete(pair); return send(500, { message: 'Internal error' }); }
         if (sc.noService.has(pair)) return send(400, { code: 604, message: 'Sefer bulunamadı' });
+        if (sc.refuse.has(pair)) return send(400, { code: 400, message: 'Geçersiz istek' });
         const trains = Object.keys(sc.trains).map((id) => makeTrain(sc, id, from, to, r.departureDate));
         return send(200, { legCount: 1, trainLegs: [{ resultCount: trains.length, trainAvailabilities: trains.map((t) => ({ trains: [t] })) }] });
       }

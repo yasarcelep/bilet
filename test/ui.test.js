@@ -48,7 +48,7 @@ describe('panel arayüzü', () => {
     assert.equal(win.document.querySelector('#fromTrainInput').value, '', 'form left alone');
     await H.search(win, server, 'ANK', 'BOZ');
     assert.equal(H.phase(win), 'run');
-    assert.match(H.text(win, '.next'), /Sıradaki arama · 3 \/ 4/, 'carries on where it was');
+    assert.match(H.text(win, '.next'), /Sıradaki arama · 3 \/ 6/, 'carries on where it was');
   });
 
   it('aramalar sürerken yalnız sıradaki adım görünür; Duraklat sekmeleri açar', async () => {
@@ -60,7 +60,7 @@ describe('panel arayüzü', () => {
     H.pause(win);
     assert.equal(H.phase(win), 'paused');
     assert.deepEqual(H.all(win, '.tab').map(H.textOf), ['Rotalar', 'Seferler', 'Geçmiş']);
-    assert.match(H.text(win, '.next'), /Duraklatıldı · 1 \/ 4 arama yapıldı/);
+    assert.match(H.text(win, '.next'), /Duraklatıldı · 1 \/ 7 arama yapıldı/);
     assert.match(H.text(win, '.next'), /Sıradaki arama: Ankara Gar → Eskişehir/);
     assert.equal(H.nextSearch(win), null, 'the next search is not asked for while paused');
     H.resume(win);

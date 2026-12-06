@@ -103,8 +103,10 @@ describe('rota hesabı', () => {
     const deps = new Set(H.routes(win).map((r) => r.times.slice(0, 5)));
     assert.deepEqual([...deps].sort(), ['17:50', '18:05']);
     assert.match(H.text(win, '.next .rng'), /Kalkış saati: 17:45–18:10 arası/);
-    H.setRange(win);                                       // all day again: no new search needed
-    assert.equal(H.phase(win), 'done');
+    assert.equal(win.__tcddSplit.store.log.length, 6, 'the 17:25, 18:30 and 21:00 need no search of their own');
+    H.setRange(win);                                       // all day again: only the 17:25's missing piece
+    assert.deepEqual(H.nextSearch(win), ['POL', 'ESK']);
+    await H.runAllSearches(win, server);
     assert.equal(H.routes(win).length, 6);
   });
 
