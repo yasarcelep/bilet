@@ -11,7 +11,7 @@
 <meta property="og:locale" content="tr_TR">
 <meta property="og:site_name" content="bilet">
 <meta property="og:title" content="bilet — dolu görünen trende yer bul">
-<meta property="og:description" content="ebilet'te Ankara → İstanbul dolu mu? Ankara → Polatlı ve Polatlı → İstanbul'da boş koltuk olabilir. Bu ücretsiz eklenti parçaları birleştirir, rotaları fiyatıyla sıralar.">
+<meta property="og:description" content="ebilet'te Ankara → İstanbul dolu mu? Ankara → Eskişehir ve Eskişehir → İstanbul'da boş koltuk olabilir. Bu ücretsiz eklenti parçaları birleştirir, rotaları fiyatıyla sıralar.">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="bilet — dolu görünen trende yer bul">
 <meta name="twitter:description" content="ebilet'te dolu görünen seferler için ara istasyonlardaki boş koltukları birleştiren ücretsiz eklenti.">
@@ -52,7 +52,7 @@ h1{font-weight:750;font-size:clamp(40px,5.6vw,64px);line-height:1.02;letter-spac
 .found{position:absolute;z-index:2;bottom:clamp(44px,6vw,64px);left:clamp(10px,2vw,18px);margin:0;background:#fff;color:#0b0d10;border-radius:16px;padding:8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.3}
 .found b{display:block;color:#087a41;font-size:20px;letter-spacing:-.02em}
 .eyebrow{color:var(--muted);font-size:14px;margin:0 0 14px}
-@media(max-width:560px){.found{position:relative;bottom:0;left:0;display:inline-block;margin:0 0 14px}}
+@media(max-width:560px){.cmp .leg{grid-template-columns:minmax(0,1fr);gap:0;margin-bottom:12px}.cmp .leg .badge{margin-top:0}.found{position:relative;bottom:0;left:0;display:inline-block;margin:0 0 14px}}
 h2{font-weight:750;font-size:clamp(28px,3.4vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 10px}
 .sub{color:var(--muted);margin:0 0 28px;max-width:60ch}
 .compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -126,7 +126,10 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
       </div>
       <ul class="trust"><li>Ücretsiz</li><li>Kurulum gerekmez</li><li>Veri tarayıcında kalır</li><li>Klavye ve ekran okuyucuyla kullanılır</li></ul>
     </div>
-    <div class="compare hero-rail" id="compare"></div>
+    <div>
+      <div class="compare hero-rail" id="compare"></div>
+      <p class="warn" role="note" id="sorumluluk"><b>⚠ Aktarma senin sorumluluğunda</b>Her parça ayrı bir bilettir. Tren gecikir, aktarmayı kaçırır ya da koltuğuna geçemezsen bunun sorumluluğu bilet'te değil. İade ve değişiklik TCDD'nin kurallarına göre olur. Bileti almadan önce aktarmayı kendin değerlendir.</p>
+    </div>
   </div>
 </section>
 
@@ -136,7 +139,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     <p class="sub">ebilet'in sayfasında açılır, yolculuğunun bütün kalkışlarına bakar. Bulduğu rotaları fiyatıyla sıralar, hangi istasyonda koltuk değiştireceğini yazar.</p>
     <figure class="stage" style="margin:0 auto;max-width:640px">
       <p class="found"><b>Yer var</b>Dolu görünen trende, {{tickets}} biletle</p>
-      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → İstanbul(Söğütlüçeşme), 6 Aralık, bütün kalkışlar. Aramalar duraklatılmış: {{progress}}, sıradaki arama {{next}}. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; Polatlı YHT'de aynı trende koltuk değiştiriliyor.">
+      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → İstanbul(Söğütlüçeşme), 6 Aralık, bütün kalkışlar. Aramalar duraklatılmış: {{progress}}, sıradaki arama {{next}}. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; {{via}}'de aynı trende koltuk değiştiriliyor.">
         <div inert><!-- npm run build: gerçek panelin görüntüsü (scripts/panel-sample.js) --></div>
       </div>
       <figcaption class="cap">Örnek görünüm, uydurma verilerle. Fiyatlar gerçek değil.</figcaption>
@@ -226,8 +229,8 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 
 <script>
 {
-  // Ankara → İstanbul is full; Ankara → Bozüyük and Bozüyük → İstanbul each have a seat.
-  const B = 56;   // where Bozüyük sits on the line, in %
+  // Ankara → İstanbul is full; Ankara → Eskişehir and Eskişehir → İstanbul each have a seat.
+  const B = 42;   // where Eskişehir sits on the line, in %
   const row = (a, b, from, to, ok, badge, alt) => `<div class="leg"><div class="rail" role="img" aria-label="${alt}">`
     + `<div class="s ${ok ? 'ok' : 'no'}" style="left:${a}%;width:${b - a}%"></div>`
     + `<div class="d" style="left:${a}%"></div><div class="d" style="left:${b}%"></div>`
@@ -236,9 +239,9 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   document.getElementById('compare').innerHTML = `<div class="cmp">`
     + `<h3>ebilet'in gösterdiği</h3><p>{{dep}} treni</p>`
     + row(0, 100, 'Ankara', 'İstanbul', false, 'Dolu', 'Ankara → İstanbul: dolu.')
-    + `<h3 class="then">Parça parça bakınca</h3><p>Bozüyük'te aynı trende koltuk değiştir</p>`
-    + row(0, B, 'Ankara', 'Bozüyük', true, '1 koltuk boş', 'Ankara → Bozüyük: 1 koltuk boş.')
-    + row(B, 100, 'Bozüyük', 'İstanbul', true, '1 koltuk boş', 'Bozüyük → İstanbul: 1 koltuk boş.')
+    + `<h3 class="then">Parça parça bakınca</h3><p>Eskişehir'de aynı trende koltuk değiştir</p>`
+    + row(0, B, 'Ankara', 'Eskişehir', true, '1 koltuk boş', 'Ankara → Eskişehir: 1 koltuk boş.')
+    + row(B, 100, 'Eskişehir', 'İstanbul', true, '1 koltuk boş', 'Eskişehir → İstanbul: 1 koltuk boş.')
     + `</div>`;
 
   const tabs = [['t-console', 'p-console'], ['t-tm', 'p-tm']];

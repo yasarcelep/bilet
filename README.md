@@ -1,12 +1,14 @@
-# Bilet Bul
+# bilet
 
 [![test](https://github.com/yasarcelep/bilet/actions/workflows/test.yml/badge.svg)](https://github.com/yasarcelep/bilet/actions/workflows/test.yml)
 
 TCDD ebilet'te **dolu** görünen bir trende yine de yer bulmak için bir userscript.
 
-Bir tren Ankara → İstanbul arasında dolu görünebilir, ama Ankara → Polatlı ve Polatlı → İstanbul parçalarında boş koltuk olabilir. İki ayrı bilet alıp Polatlı'da koltuk değiştirerek ya da orada bekleyip sonraki trene geçerek gidebilirsin. bilet bu parçaları senin yaptığın aramalardan toplar, gidilebilecek rotaları fiyatıyla sıralar.
+Bir tren Ankara → İstanbul arasında dolu görünebilir, ama Ankara → Eskişehir ve Eskişehir → İstanbul parçalarında boş koltuk olabilir. İki ayrı bilet alıp Eskişehir'de koltuk değiştirerek ya da orada bekleyip sonraki trene geçerek gidebilirsin. bilet bu parçaları senin yaptığın aramalardan toplar, gidilebilecek rotaları fiyatıyla sıralar.
 
 Site: **[bilet.sarman.tools](https://bilet.sarman.tools/)**
+
+> **Aktarma senin sorumluluğunda.** Her parça ayrı bir bilettir. Tren gecikir, aktarmayı kaçırır ya da koltuğuna geçemezsen bunun sorumluluğu bilet'te değil. İade ve değişiklik TCDD'nin kurallarına göre olur.
 
 > TCDD Taşımacılık ile bağlantısı yoktur. Gönüllü, resmi olmayan bir araçtır.
 

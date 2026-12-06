@@ -17,7 +17,7 @@ describe('panel arayüzü', () => {
     const host = win.document.getElementById('tcdd-split-panel');
     assert.ok(host.shadowRoot, 'rendered in a shadow root');
     assert.equal(host.children.length, 0, 'nothing in the page DOM besides the host');
-    assert.match(H.text(win, 'header'), /Bilet Bul/);
+    assert.match(H.text(win, 'header'), /bilet/);
     assert.equal(H.phase(win), 'start');
     assert.match(H.text(win), /1 Yolculuğu ara 2 Parçaları Enter ile ara 3 Rotayı seç/);
     assert.match(H.text(win), /ebilet'te yolculuğunu ara Nereden, nereye ve tarihi seç, Ara'ya bas/);
@@ -86,7 +86,7 @@ describe('panel arayüzü', () => {
     await H.search(win, server, 'ANK', 'IST');
     await H.runAllSearches(win, server);
     H.root(win).querySelector('[aria-label="Küçült"]').click();
-    assert.equal(H.text(win, '.pill'), 'Bilet Bul 6 rota · en ucuz ₺620');
+    assert.equal(H.text(win, '.pill'), 'bilet 6 rota · en ucuz ₺620');
     const again = await H.openPage(server, { storage: H.snapshotStorage(win) });
     assert.ok(H.root(again).querySelector('.pill'), 'still collapsed after reload');
     H.root(again).querySelector('.pill').click();
@@ -136,6 +136,6 @@ describe('panel arayüzü', () => {
     await H.search(win, server, 'ANK', 'IST');
     await H.runAllSearches(win, server);
     H.clickText(win, 'header .icon', '–');
-    assert.equal(H.text(win, '.pill'), 'Bilet Bul 1 rota');
+    assert.equal(H.text(win, '.pill'), 'bilet 1 rota');
   });
 });

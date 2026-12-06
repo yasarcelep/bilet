@@ -37,8 +37,8 @@ describe('erişilebilirlik', () => {
   it('panel adlandırılmış bir bölge, başlıkları ve dili var', async () => {
     const win = await H.openPage(server);
     const card = H.root(win).querySelector('.card');
-    assert.equal(card.getAttribute('aria-label'), 'Bilet Bul');
-    assert.equal(H.root(win).querySelector('h2').textContent, 'Bilet Bul');
+    assert.equal(card.getAttribute('aria-label'), 'bilet');
+    assert.equal(H.root(win).querySelector('h2').textContent, 'bilet');
     assert.equal(win.document.getElementById('tcdd-split-panel').lang, 'tr');
   });
 

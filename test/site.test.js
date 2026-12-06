@@ -49,19 +49,19 @@ describe('tanıtım sayfası', () => {
     assert.ok(tpl, 'sample is in a declarative shadow root, not clickable');
     const sample = new JSDOM(`<body>${tpl[1]}</body>`).window.document;
     assert.ok(sample.querySelector('style').textContent.includes('.card{'), "the panel's own CSS");
-    assert.equal(sample.querySelector('h2').textContent, 'Bilet Bul');
+    assert.equal(sample.querySelector('h2').textContent, 'bilet');
     assert.equal(sample.querySelector('[role=tab][aria-selected=true]').id, 'tcdd-tab-routes');
     assert.match(sample.body.textContent, /Duraklatıldı/);
     assert.match(sample.body.textContent, /Sıradaki arama/);
     assert.match(sample.body.textContent, /Kalkış saati: tüm gün/);
     assert.doesNotMatch(sample.body.textContent, /Hedefler/);
-    assert.match(sample.body.textContent, /₺620/);
+    assert.match(sample.body.textContent, /₺440/);
     assert.match(sample.body.textContent, /18:05 → 22:35/);
   });
 
   it('görsellerin metin karşılığı var', () => {
     const mock = doc.querySelector('.panel[role=img]');
-    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → İstanbul.*sıradaki arama.*₺620.*Polatlı/);
+    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → İstanbul.*sıradaki arama.*₺440.*Eskişehir'de aynı trende koltuk değiştiriliyor/);
     const rails = [...doc.querySelectorAll('.rail')];
     assert.ok(rails.length >= 2);
     for (const r of rails) assert.ok(r.getAttribute('role') === 'img' && r.getAttribute('aria-label'), 'rail has alt text');
@@ -90,14 +90,15 @@ describe('tanıtım sayfası', () => {
     const cards = [...doc.querySelectorAll('.cmp')].map((c) => c.textContent);
     assert.match(cards[0], /^ebilet'in gösterdiği18:05 treni/);
     assert.deepEqual([...doc.querySelectorAll('.leg')].map((l) => l.querySelector('.rail').getAttribute('aria-label') + ' ' + l.querySelector('.badge').textContent),
-      ['Ankara → İstanbul: dolu. Dolu', 'Ankara → Bozüyük: 1 koltuk boş. 1 koltuk boş', 'Bozüyük → İstanbul: 1 koltuk boş. 1 koltuk boş']);
+      ['Ankara → İstanbul: dolu. Dolu', 'Ankara → Eskişehir: 1 koltuk boş. 1 koltuk boş', 'Eskişehir → İstanbul: 1 koltuk boş. 1 koltuk boş']);
     assert.doesNotMatch(cards.join(' ') + doc.querySelector('.found').textContent, /₺/, 'no made-up fares in the page text');
     assert.match(doc.querySelector('.cap').textContent, /uydurma verilerle\. Fiyatlar gerçek değil/);
     const label = doc.querySelector('.panel').getAttribute('aria-label');
     assert.match(label, /^Panel örneği, uydurma verilerle/);
     assert.match(label, /Aramalar duraklatılmış: \d+ \/ \d+ arama yapıldı/);
-    assert.match(label, /sıradaki arama Eskişehir → İstanbul\(Söğütlüçeşme\)\./, 'the same next search as in the picture');
-    assert.match(label, /en ucuz rota ₺620: 18:05 kalkış.*22:35 varış, 2 bilet, aynı tren/i);
+    const shown = html.match(/Sıradaki arama: ([^<]+)</)[1];
+    assert.ok(label.includes(`sıradaki arama ${shown}.`), 'the same next search as in the picture');
+    assert.match(label, /en ucuz rota ₺440: 18:05 kalkış.*22:35 varış, 2 bilet, aynı tren/i);
   });
 
   it('kod kutusu katlı açılır, düğmeyle açılıp kapanır, kopyalama hep tüm kodu alır', async () => {
@@ -125,6 +126,7 @@ describe('tanıtım sayfası', () => {
     assert.equal(doc.querySelector('h1').textContent, 'Dolu görünen trende yer bul.');
     assert.match(doc.querySelector('.lead').textContent, /^ebilet, yolun başından sonuna boş tek bir koltuk yoksa/);
     assert.ok(doc.querySelector('.hero #compare .rail'), 'the rail picture is in the hero');
+    assert.match(doc.querySelector('.hero .warn[role=note]').textContent, /^⚠ Aktarma senin sorumluluğunda.*sorumluluğu bilet'te değil/);
     assert.ok(!doc.querySelector('.hero .panel'), 'the panel sample is below, not in the hero');
     assert.deepEqual([...doc.querySelectorAll('.trust li')].map((l) => l.textContent).slice(0, 3), ['Ücretsiz', 'Kurulum gerekmez', 'Veri tarayıcında kalır']);
     const feat = doc.querySelector('.feat').textContent;

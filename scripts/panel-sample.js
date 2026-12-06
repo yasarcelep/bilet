@@ -1,6 +1,6 @@
 'use strict';
 // The landing page's "Örnek görünüm" is the real panel, not a drawing of it:
-// the script runs in jsdom with the test scenario (Ankara Gar → İstanbul, all
+// the script runs in jsdom with the test scenario (Ankara Gar → İstanbul, changing seats at Eskişehir, all
 // departures, paused part way through the searches) and the Rotalar view is
 // copied out with the panel's own CSS. So the picture can never fall behind
 // the script. The page's {{dep}}, {{tickets}} … come from the same route.
@@ -12,6 +12,10 @@ const H = require('../test/helpers');
 async function panelSample() {
   const server = await H.startServer();
   try {
+    // The 18:05 changes seats at Eskişehir, as in the picture beside the page's title.
+    const sc = server.scenario;
+    delete sc.seats['210116|ANK>POL']; delete sc.seats['210116|POL>IST'];
+    sc.seats['210116|ANK>ESK'] = [1, 290]; sc.seats['210116|ESK>IST'] = [1, 150];   // cheaper than waiting for the 18:30
     const win = await H.openPage(server, { form: true });
     await H.search(win, server, 'ANK', 'IST');
     for (let i = 0; i < 4; i++) {
@@ -35,6 +39,7 @@ async function panelSample() {
       kind: /aynı tren/.test(best.querySelector('.meta').textContent) ? 'aynı tren' : 'aktarmalı',
       routes: root.querySelector('.tab em').textContent,
       progress: root.querySelector('[role=progressbar]').getAttribute('aria-valuetext'),
+      via: best.querySelector('.xfer.same').textContent.split(' · ')[0],
       next: [...root.querySelectorAll('.next .msg')].map((e) => e.textContent).find((t) => t.startsWith('Sıradaki arama: ')).slice(16),
     };
     win.close();
