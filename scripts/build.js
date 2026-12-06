@@ -1,0 +1,35 @@
+'use strict';
+// Builds the site into public/: the landing page with the current script
+// embedded for its "Kodu kopyala" button, and the script itself so
+// Tampermonkey can install it from the page. public/ is not committed;
+// GitHub Actions builds it and deploys it to Cloudflare (wrangler.jsonc).
+//   npm run build
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const SRC = path.join(ROOT, 'src', 'ebilet-koltuk-bulucu.user.js');
+const PAGE = path.join(ROOT, 'site', 'index.html');
+const OUT = path.join(ROOT, 'public');
+const PRE = /(<pre id="code"[^>]*>)[\s\S]*?(<\/pre>)/;
+
+const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function render(html, script) {
+  if (!PRE.test(html)) throw new Error('site/index.html: no <pre id="code"> block');
+  return html.replace(PRE, (_, open, close) => open + escapeHtml(script.replace(/\n$/, '')) + close);
+}
+
+function build(out = OUT) {
+  const script = fs.readFileSync(SRC, 'utf8');
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'index.html'), render(fs.readFileSync(PAGE, 'utf8'), script));
+  fs.copyFileSync(SRC, path.join(out, path.basename(SRC)));
+  return out;
+}
+
+if (require.main === module) console.log('yazıldı:', path.relative(ROOT, build()));
+
+module.exports = { render, build, SRC, PAGE };
