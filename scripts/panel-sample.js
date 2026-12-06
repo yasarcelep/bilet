@@ -1,6 +1,6 @@
 'use strict';
 // The landing page's "Örnek görünüm" is the real panel, not a drawing of it:
-// the script runs in jsdom with the test scenario (Ankara Gar → Bozüyük, all
+// the script runs in jsdom with the test scenario (Ankara Gar → İstanbul, all
 // departures, paused part way through the searches) and the Rotalar view is
 // copied out with the panel's own CSS. So the picture can never fall behind
 // the script. The page's {{dep}}, {{tickets}} … come from the same route.
@@ -13,7 +13,7 @@ async function panelSample() {
   const server = await H.startServer();
   try {
     const win = await H.openPage(server, { form: true });
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     for (let i = 0; i < 4; i++) {
       const next = H.nextSearch(win);
       await H.search(win, server, next[0], next[1]);

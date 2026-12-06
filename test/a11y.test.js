@@ -44,25 +44,25 @@ describe('erişilebilirlik', () => {
 
   it('arama sonucu ekran okuyucuya duyurulur', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => live(win), 'announcement');
-    assert.equal(live(win), 'Ankara Gar → Bozüyük YHT: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar → Eskişehir.');
+    assert.equal(live(win), 'Ankara Gar → İstanbul(Söğütlüçeşme): 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar → Eskişehir.');
     await H.search(win, server, 'ANK', 'ESK');
     await H.waitFor(() => /Eskişehir/.test(live(win)), 'second announcement');
     assert.equal(live(win), 'Ankara Gar → Eskişehir: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar → Polatlı YHT.');
   });
 
   it('site hata verince duyuru acil (alert) olarak yapılır', async () => {
-    server.scenario.failOnce.add('ANK>BOZ');
+    server.scenario.failOnce.add('ANK>IST');
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => alert(win), 'alert');
     assert.match(alert(win), /yanıt vermedi \(HTTP 500/);
   });
 
   it('panel yeniden çizilince klavye odağı aynı düğmede kalır', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     const fill = H.all(win, '.next .btn').find((b) => H.textOf(b) === 'Formu doldur');
     fill.focus();
     await H.search(win, server, 'ANK', 'ESK');      // a search redraws the whole panel
@@ -72,7 +72,7 @@ describe('erişilebilirlik', () => {
 
   it('Duraklat ve Devam et odağı aynı yerde tutar; saat aralığı etiketli bir grupta', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     H.pause(win);
     assert.equal(H.textOf(focused(win)), 'Devam et');
     H.resume(win);
@@ -86,7 +86,7 @@ describe('erişilebilirlik', () => {
 
   it('arama sonrası yeniden çizim odağı ebilet formundan çalmaz', async () => {
     const win = await H.openPage(server, { form: true });
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     const sb = win.document.getElementById('searchSeferButton');
     sb.focus();
     await H.search(win, server, 'ANK', 'POL');
@@ -95,7 +95,7 @@ describe('erişilebilirlik', () => {
 
   it('sekmeler WAI-ARIA kalıbında: ok tuşları, tabpanel bağlantısı, tek sekme durağı', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     H.openTab(win, 'Seferler');
     const tabs = () => H.all(win, '[role=tab]');
     assert.deepEqual(tabs().map((t) => t.tabIndex), [-1, 0, -1], 'only the open tab is in the tab order');
@@ -106,7 +106,7 @@ describe('erişilebilirlik', () => {
     focused(win).dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     assert.equal(focused(win).id, 'tcdd-tab-log');
     assert.equal(focused(win).getAttribute('aria-selected'), 'true');
-    assert.match(H.text(win, '[role=tabpanel]'), /Ankara Gar → Bozüyük YHT/);
+    assert.match(H.text(win, '[role=tabpanel]'), /Ankara Gar → İstanbul\(Söğütlüçeşme\)/);
     focused(win).dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     assert.equal(focused(win).id, 'tcdd-tab-routes', 'wraps around');
     focused(win).dispatchEvent(new win.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
@@ -115,7 +115,7 @@ describe('erişilebilirlik', () => {
 
   it('düğmelerin adı ekranda görünen yazıyı içerir (sesli komutla tıklanabilir)', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.runAllSearches(win, server);
     H.openTab(win, 'Rotalar');
     const range = H.root(win).querySelector('[data-k=range]');
@@ -133,7 +133,7 @@ describe('erişilebilirlik', () => {
 
   it('ilerleme çubuğu ekran okuyucuya kaçıncı aramada olunduğunu söyler', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     const bar = H.root(win).querySelector('[role=progressbar]');
     assert.equal(bar.getAttribute('aria-valuenow'), '1');
     assert.equal(bar.getAttribute('aria-valuemax'), '7');
@@ -142,7 +142,7 @@ describe('erişilebilirlik', () => {
 
   it('Alt+Shift+K küçültülmüş paneli açar ve odağı panele getirir', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     H.clickText(win, 'header .icon', '–');
     win.document.body.focus();
     win.document.dispatchEvent(new win.KeyboardEvent('keydown', { code: 'KeyK', key: 'K', altKey: true, shiftKey: true, bubbles: true }));
@@ -152,7 +152,7 @@ describe('erişilebilirlik', () => {
 
   it('sesli bildirim kapalıyken hiç konuşmaz', async () => {
     const win = await H.openPage(server, { beforeScript: fakeSpeech([LOCAL_TR]) });
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     assert.deepEqual(win.__spoken, []);
   });
 
@@ -163,8 +163,8 @@ describe('erişilebilirlik', () => {
     cb.click();
     assert.equal(win.__spoken.at(-1).text, 'Sesli bildirim açık.');
     assert.equal(win.__spoken.at(-1).voice, LOCAL_TR, 'never the network voice');
-    await H.search(win, server, 'ANK', 'BOZ');
-    assert.equal(win.__spoken.at(-1).text, 'Ankara Gar, Bozüyük YHT: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar, Eskişehir.');
+    await H.search(win, server, 'ANK', 'IST');
+    assert.equal(win.__spoken.at(-1).text, 'Ankara Gar, İstanbul(Söğütlüçeşme): 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: Ankara Gar, Eskişehir.');
     // the setting survives a reload
     const again = await H.openPage(server, { storage: H.snapshotStorage(win), beforeScript: fakeSpeech([LOCAL_TR]) });
     await H.search(again, server, 'ANK', 'POL');
@@ -176,7 +176,7 @@ describe('erişilebilirlik', () => {
     H.clickText(win, 'header .icon', '⚙');
     assert.match(H.text(win), /cihazda çalışan bir Türkçe ses bulunamadı/);
     H.all(win, '.set label').find((l) => /Sesli bildirim/.test(H.textOf(l))).querySelector('input').click();
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     assert.deepEqual(win.__spoken, []);
   });
 });

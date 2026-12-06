@@ -17,7 +17,7 @@ describe('form doldurma', () => {
 
   it('sıradaki aramayı forma yazar, Ara butonuna odaklanır ama basmaz; ne yapılacağını söyler', async () => {
     const win = await H.openPage(server, { form: true });
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'form to hold Ankara Gar → Eskişehir', 6000);
     await H.waitFor(() => /Şimdi Enter tuşuna bas/.test(H.text(win, '.next .do')), 'ready message');
     assert.match(H.text(win, '.next'), /Ankara Gar → Eskişehir/);
@@ -33,7 +33,7 @@ describe('form doldurma', () => {
     btn.getBoundingClientRect = () => ({ left: 100, top: 200, right: 180, bottom: 236, width: 80, height: 36 });
     const spot = () => H.root(win).querySelector('.spot');
     assert.equal(spot().hidden, true, 'no dimming before anything is filled');
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => !spot().hidden, 'spotlight', 6000);
     assert.equal(spot().style.left, '94px');
     assert.match(H.textOf(spot()), /Ara · Enter tuşuna bas/);
@@ -48,24 +48,24 @@ describe('form doldurma', () => {
 
   it('her aramadan sonra bir sonrakine geçer', async () => {
     const win = await H.openPage(server, { form: true });
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'first fill', 6000);
     await H.search(win, server, 'ANK', 'ESK');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'second fill', 6000);
-    await H.search(win, server, 'ANK', 'POL');  // seats: Polatlı → Bozüyük right away
-    await H.waitFor(() => filled(win, 'POLATLI YHT', 'BOZÜYÜK YHT'), 'third fill', 6000);
-    await H.search(win, server, 'POL', 'BOZ');
+    await H.search(win, server, 'ANK', 'POL');  // seats: Polatlı → İstanbul right away
+    await H.waitFor(() => filled(win, 'POLATLI YHT', 'İSTANBUL(SÖĞÜTLÜÇEŞME)'), 'third fill', 6000);
+    await H.search(win, server, 'POL', 'IST');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ERYAMAN YHT'), 'fourth fill', 6000);
     await H.search(win, server, 'ANK', 'ERY');  // "no service"
-    await H.waitFor(() => filled(win, 'ESKİŞEHİR', 'BOZÜYÜK YHT'), 'moves on after no-service', 6000);
+    await H.waitFor(() => filled(win, 'ESKİŞEHİR', 'İSTANBUL(SÖĞÜTLÜÇEŞME)'), 'moves on after no-service', 6000);
     assert.equal(win.document.getElementById('searchSeferButton').clicks, 0);
   });
 
   it('site formu sıfırlarsa yeniden doldurur', async () => {
     const win = await H.openPage(server, { form: true });
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'first fill', 6000);
-    win.document.getElementById('toTrainInput').value = 'BOZÜYÜK YHT , BİLECİK'; // the site puts the old search back
+    win.document.getElementById('toTrainInput').value = 'İSTANBUL(SÖĞÜTLÜÇEŞME) , BİLECİK'; // the site puts the old search back
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'refill', 6000);
   });
 
@@ -75,7 +75,7 @@ describe('form doldurma', () => {
     const auto = H.all(win, 'input[type=checkbox]')[0];
     auto.checked = false; auto.dispatchEvent(new win.Event('change'));
     H.clickText(win, '.btn', 'Bitti');
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.sleep(2500);
     assert.equal(field(win, 'toTrainInput'), '', 'not filled on its own');
     H.clickText(win, '.next .btn', 'Formu doldur');
@@ -84,7 +84,7 @@ describe('form doldurma', () => {
 
   it('form yoksa bunu söyler, aramayı atlamaz', async () => {
     const win = await H.openPage(server);   // no form on this page
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => /Arama formu bulunamadı/.test(H.text(win, '.next')), 'no-form message', 6000);
     assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'still the same search');
     assert.equal(Object.keys(win.__tcddSplit.store.missed).length, 0);
@@ -92,7 +92,7 @@ describe('form doldurma', () => {
 
   it('listede olmayan istasyonu beklemeden atlar, sonda söyler; "Tekrar dene" yeniden dener', async () => {
     const win = await H.openPage(server, { form: true, missing: ['POL'] });
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ESKİŞEHİR'), 'first fill', 6000);
     await H.search(win, server, 'ANK', 'ESK');
     // Ankara Gar → Polatlı cannot be written: it moves on by itself
@@ -117,15 +117,15 @@ describe('form doldurma', () => {
 
   it('bulunamayan istasyonun diğer aramalarını hiç denemeden atlar', async () => {
     const win = await H.openPage(server, { form: true, missing: ['ESK'] });
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'POLATLI YHT'), 'skips Ankara Gar → Eskişehir', 9000);
     await H.search(win, server, 'ANK', 'POL');
-    await H.waitFor(() => filled(win, 'POLATLI YHT', 'BOZÜYÜK YHT'), 'Polatlı → Bozüyük', 6000);
-    await H.search(win, server, 'POL', 'BOZ');
+    await H.waitFor(() => filled(win, 'POLATLI YHT', 'İSTANBUL(SÖĞÜTLÜÇEŞME)'), 'Polatlı → İstanbul', 6000);
+    await H.search(win, server, 'POL', 'IST');
     await H.waitFor(() => filled(win, 'ANKARA GAR', 'ERYAMAN YHT'), 'Ankara Gar → Eryaman', 6000);
     const t0 = Date.now();
     await H.search(win, server, 'ANK', 'ERY');
-    await H.waitFor(() => H.phase(win) === 'done', 'Eskişehir → Bozüyük skipped', 6000);
+    await H.waitFor(() => H.phase(win) === 'done', 'Eskişehir → İstanbul skipped', 6000);
     assert.ok(Date.now() - t0 < 3500, 'known missing: no waiting for the list');
     assert.match(H.text(win, '.next .warnbox'), /ebilet'te bulunamadı: Eskişehir .*2 arama atlandı/);
   });

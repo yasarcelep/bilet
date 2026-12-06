@@ -27,9 +27,9 @@ describe('panel arayüzü', () => {
 
   it('yolculuk araması yapılınca bütün kalkışlar için aramalar kendiliğinden başlar', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     assert.equal(H.phase(win), 'run');
-    assert.match(H.text(win, 'header'), /Ankara Gar → Bozüyük YHT · 6 Aralık/);
+    assert.match(H.text(win, 'header'), /Ankara Gar → İstanbul\(Söğütlüçeşme\) · 6 Aralık/);
     assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK']);
     const j = win.__tcddSplit.store.journey;
     assert.equal(j.range, null, 'all day');
@@ -39,21 +39,21 @@ describe('panel arayüzü', () => {
 
   it('sayfa açılınca kayıtlı yolculuk için hiçbir şey yapmaz; aynı arama onu sürdürür', async () => {
     const first = await H.openPage(server);
-    await H.search(first, server, 'ANK', 'BOZ');
+    await H.search(first, server, 'ANK', 'IST');
     await H.search(first, server, 'ANK', 'ESK');
     const win = await H.openPage(server, { storage: H.snapshotStorage(first), form: true });
     await H.sleep(1200);                                       // longer than the autofill delay
     assert.equal(H.phase(win), 'start', 'the start card, not the old journey');
     assert.equal(H.nextSearch(win), null);
     assert.equal(win.document.querySelector('#fromTrainInput').value, '', 'form left alone');
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     assert.equal(H.phase(win), 'run');
     assert.match(H.text(win, '.next'), /Sıradaki arama · 3 \/ 6/, 'carries on where it was');
   });
 
   it('aramalar sürerken yalnız sıradaki adım görünür; Duraklat sekmeleri açar', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     assert.equal(H.phase(win), 'run');
     assert.equal(H.all(win, '.tab').length, 0, 'no Rotalar, Seferler, Geçmiş while searching');
     assert.equal(H.root(win).querySelector('.body'), null);
@@ -70,20 +70,20 @@ describe('panel arayüzü', () => {
 
   it('başka bir yolculuk aranınca ona geçer; eskisine dönünce yapılan aramalar boşa gitmez', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.runAllSearches(win, server);
-    await H.search(win, server, 'ANK', 'BOZ', H.NEXT_DAY_API);   // the same trip, another day
+    await H.search(win, server, 'ANK', 'IST', H.NEXT_DAY_API);   // the same trip, another day
     assert.match(H.text(win, 'header'), /7 Aralık/);
     assert.equal(H.phase(win), 'run');
     const before = server.scenario.requests.length;
-    await H.search(win, server, 'ANK', 'BOZ');                    // back to the first day
+    await H.search(win, server, 'ANK', 'IST');                    // back to the first day
     assert.equal(H.phase(win), 'done', 'its pieces were already searched');
     assert.equal(server.scenario.requests.length, before + 1);
   });
 
   it('küçültülünce özet gösterir; tercih yenilemeden sonra da kalır', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.runAllSearches(win, server);
     H.root(win).querySelector('[aria-label="Küçült"]').click();
     assert.equal(H.text(win, '.pill'), 'Bilet Bul 6 rota · en ucuz ₺620');
@@ -111,7 +111,7 @@ describe('panel arayüzü', () => {
 
   it('"Tüm verileri sil" yolculuğu, aramaları ve geçmişi temizler', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     H.root(win).querySelector('[aria-label="Ayarlar"]').click();
     H.clickText(win, '.btn', 'Tüm verileri sil');
     assert.match(H.text(win, 'header'), /ebilet'te yolculuğunu ara/);
@@ -122,7 +122,7 @@ describe('panel arayüzü', () => {
 
   it('sayfa ya da panel hiçbir senaryoda JavaScript hatası vermez', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.runAllSearches(win, server);
     for (const tab of ['Rotalar', 'Seferler', 'Geçmiş']) H.openTab(win, tab);
     H.openTab(win, 'Rotalar');
@@ -131,9 +131,9 @@ describe('panel arayüzü', () => {
   });
 
   it('fiyatı bilinmeyen rotalarda küçük panel uydurma fiyat göstermez', async () => {
-    server.scenario.seats = { '210294|ANK>BOZ': [3, null] };  // seats, but the site sent no price
+    server.scenario.seats = { '210294|ANK>IST': [3, null] };  // seats, but the site sent no price
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     await H.runAllSearches(win, server);
     H.clickText(win, 'header .icon', '–');
     assert.equal(H.text(win, '.pill'), 'Bilet Bul 1 rota');

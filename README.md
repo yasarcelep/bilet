@@ -4,7 +4,7 @@
 
 TCDD ebilet'te **dolu** görünen bir trende yine de yer bulmak için bir userscript.
 
-Bir tren Ankara → Bozüyük arasında dolu görünebilir, ama Ankara → Polatlı ve Polatlı → Bozüyük parçalarında boş koltuk olabilir. İki ayrı bilet alıp Polatlı'da koltuk değiştirerek ya da orada bekleyip sonraki trene geçerek gidebilirsin. Bilet Bul bu parçaları senin yaptığın aramalardan toplar, gidilebilecek rotaları fiyatıyla sıralar.
+Bir tren Ankara → İstanbul arasında dolu görünebilir, ama Ankara → Polatlı ve Polatlı → İstanbul parçalarında boş koltuk olabilir. İki ayrı bilet alıp Polatlı'da koltuk değiştirerek ya da orada bekleyip sonraki trene geçerek gidebilirsin. Bilet Bul bu parçaları senin yaptığın aramalardan toplar, gidilebilecek rotaları fiyatıyla sıralar.
 
 Site: **[ebilet.sarman.tools](https://ebilet.sarman.tools/)**
 
@@ -56,7 +56,7 @@ Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık o
 
 ## Kullanım
 
-1. ebilet'te yolculuğunu her zamanki gibi ara, ör. Ankara Gar → Bozüyük YHT. Panel o günün **bütün kalkışlarına** bakar; saat seçmen gerekmez.
+1. ebilet'te yolculuğunu her zamanki gibi ara, ör. Ankara Gar → İstanbul(Söğütlüçeşme). Panel o günün **bütün kalkışlarına** bakar; saat seçmen gerekmez.
 2. Paneldeki kutu sıradaki ara parçayı gösterir, forma yazar ve ebilet'in Ara düğmesini öne çıkarır (sayfanın geri kalanı kararır). **Enter tuşuna bas.** Sonuç kendiliğinden okunur, sıradaki arama gelir.
 3. Aramalar sürerken panel yalnız sıradaki adımı gösterir. **Duraklat** ile istediğin an Rotalar, Seferler ve Geçmiş sekmelerine bakabilir, **Devam et** ile sürdürebilirsin.
 4. Belirli saatlerde gitmek istiyorsan **Kalkış saati → Aralık seç** ile en erken ve en geç kalkışı gir. Yalnız o aralıkta kalkan ilk biletler sayılır ve yalnız o trenler için arama yapılır; **Tüm gün** ile geri alınır. Aralığı daraltmak yeni arama gerektirmez, genişletince yeni kalkışların eksik parçaları sorulur.
@@ -92,7 +92,7 @@ Paneldeki ⚙ ile açılır. Ayarlar tarayıcıda saklanır.
 Panel klavyeyle, ekran okuyucuyla ve sesle kullanılabilir.
 
 - **Klavye.** `Alt` + `Shift` + `K` paneli açar (küçültülmüşse de) ve odağı "Formu doldur"a getirir. Sekmeler arasında ok tuşları, `Home` ve `End` ile geçilir. Kalkış saati aralığı iki saat kutusuyla girilir. Panel her aramada yeniden çizilse de odak aynı düğmede kalır; ebilet formundaki odağı da çalmaz.
-- **Ekran okuyucu.** Her aramanın sonucu sessizce duyurulur: "Ankara Gar → Bozüyük YHT: 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: …". Hatalar acil duyuru (`role="alert"`) olarak okunur. Sekmeler, ilerleme çubuğu ve saat aralığı grubu ARIA ile tanımlıdır.
+- **Ekran okuyucu.** Her aramanın sonucu sessizce duyurulur: "Ankara Gar → İstanbul(Söğütlüçeşme): 5 tren, hepsi dolu. Henüz rota yok. Sıradaki arama: …". Hatalar acil duyuru (`role="alert"`) olarak okunur. Sekmeler, ilerleme çubuğu ve saat aralığı grubu ARIA ile tanımlıdır.
 - **Sesli bildirim.** Ayarlardan açılırsa aynı duyurular tarayıcının konuşma sentezi ile okunur. Yalnızca cihazda çalışan (`localService`) bir Türkçe ses kullanılır; metin hiçbir sunucuya gitmez. Böyle bir ses yoksa ayarlarda bunu söyler ve konuşmaz.
 - **Sesle kontrol.** Düğmelerin erişilebilir adı ekranda yazanı içerir. macOS Sesle Denetim, Windows Sesli Erişim ya da Android Voice Access ile "Formu doldur'a tıkla" gibi komutlar çalışır. Script kendi ses tanıması yapmaz: tarayıcıların konuşma tanıma API'si sesi bir sunucuya gönderiyor.
 

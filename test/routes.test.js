@@ -4,9 +4,9 @@
 // which routes count.
 //
 // Scenario (6 December, all trains full end to end, 2 wheelchair seats each):
-//   18:05 has seats Ankara→Polatlı (₺240) and Polatlı→Bozüyük (₺380)
+//   18:05 has seats Ankara→Polatlı (₺240) and Polatlı→İstanbul (₺380)
 //   17:25 / 17:50 have seats Ankara→Polatlı (₺240 / ₺245)
-//   18:30 has seats only Polatlı→Eskişehir (₺300) and Eskişehir→Bozüyük (₺160)
+//   18:30 has seats only Polatlı→Eskişehir (₺300) and Eskişehir→İstanbul (₺160)
 
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,7 +15,7 @@ const H = require('./helpers');
 async function journey(server, { range, settings } = {}) {
   const win = await H.openPage(server);
   if (settings) setSettings(win, settings);
-  await H.search(win, server, 'ANK', 'BOZ');
+  await H.search(win, server, 'ANK', 'IST');
   if (range) H.setRange(win, ...range);
   await H.runAllSearches(win, server);
   return win;
@@ -43,7 +43,7 @@ describe('rota hesabı', () => {
     const win = await journey(server);
     const [best] = H.routes(win);
     assert.equal(best.price, '₺620');
-    assert.equal(best.times, '18:05 → 19:46');
+    assert.equal(best.times, '18:05 → 22:35');
     assert.match(best.meta, /2 bilet · aynı tren · 3 koltuk/);
     assert.deepEqual(best.transfers, ['Polatlı YHT · aynı trende koltuk değiştir']);
     assert.match(best.text, /18:05 Ankara Gar Ekonomi ₺240/);
@@ -52,7 +52,7 @@ describe('rota hesabı', () => {
 
   it('istasyonda bekleyip başka trene aktarmayı bekleme süresiyle gösterir', async () => {
     const win = await journey(server);
-    const r = H.routes(win).find((x) => x.times === '17:25 → 19:46');
+    const r = H.routes(win).find((x) => x.times === '17:25 → 22:35');
     assert.ok(r, 'a 17:25 route exists');
     assert.equal(r.price, '₺620');
     assert.match(r.meta, /2 bilet · 1 aktarma · 4 koltuk/);
@@ -61,7 +61,7 @@ describe('rota hesabı', () => {
 
   it('üç biletlik rotalarda hem aktarmayı hem koltuk değişimini sırayla gösterir', async () => {
     const win = await journey(server);
-    const r = H.routes(win).find((x) => x.times === '18:05 → 20:11');
+    const r = H.routes(win).find((x) => x.times === '18:05 → 23:00');
     assert.ok(r);
     assert.equal(r.price, '₺700');
     assert.deepEqual(r.transfers, ['Polatlı YHT · 25 dk bekle, sonraki trene bin', 'Eskişehir · aynı trende koltuk değiştir']);
@@ -89,13 +89,13 @@ describe('rota hesabı', () => {
   it('en az aktarma süresine uymayan rotaları çıkarır', async () => {
     const win = await journey(server, { settings: { minTransferMin: 60 } });
     const times = H.routes(win).map((r) => `${r.price} ${r.times}`);
-    assert.deepEqual(times, ['₺620 18:05 → 19:46', '₺700 17:25 → 20:11']); // same train, and the 65-minute wait
+    assert.deepEqual(times, ['₺620 18:05 → 22:35', '₺700 17:25 → 23:00']); // same train, and the 65-minute wait
   });
 
   it('en çok bekleme süresini aşan rotaları çıkarır', async () => {
     const win = await journey(server, { settings: { maxWaitMin: 30 } });
     const times = H.routes(win).map((r) => `${r.price} ${r.times}`);
-    assert.deepEqual(times, ['₺620 18:05 → 19:46', '₺625 17:50 → 19:46', '₺700 18:05 → 20:11']);
+    assert.deepEqual(times, ['₺620 18:05 → 22:35', '₺625 17:50 → 22:35', '₺700 18:05 → 23:00']);
   });
 
   it('saat aralığı seçilince yalnız o aralıkta kalkan ilk biletleri sayar', async () => {
@@ -120,7 +120,7 @@ describe('rota hesabı', () => {
 
   it('aralık aramalar sürerken seçilir; aramalar durur, Uygula ile sürer', async () => {
     const win = await H.openPage(server);
-    await H.search(win, server, 'ANK', 'BOZ');
+    await H.search(win, server, 'ANK', 'IST');
     assert.equal(H.phase(win), 'run');
     H.root(win).querySelector('[data-k=range]').click();
     assert.equal(H.phase(win), 'paused', 'no form filling while the range is edited');
@@ -133,18 +133,18 @@ describe('rota hesabı', () => {
   });
 
   it('tek bilet yeterliyse aynı treni ikiye bölmez', async () => {
-    server.scenario.seats['210116|ANK>BOZ'] = [1, 585];
+    server.scenario.seats['210116|ANK>IST'] = [1, 585];
     const win = await journey(server);
     const rs = H.routes(win);
     assert.ok(rs.some((r) => r.price === '₺585' && /tek bilet/.test(r.meta)));
-    assert.ok(!rs.some((r) => r.times === '18:05 → 19:46' && /aynı tren/.test(r.meta)), 'no 2-ticket split of the 18:05');
+    assert.ok(!rs.some((r) => r.times === '18:05 → 22:35' && /aynı tren/.test(r.meta)), 'no 2-ticket split of the 18:05');
   });
 
   it('yeri olan doğrudan tren de rotalar arasında, tek bilet olarak çıkar', async () => {
-    server.scenario.seats['210566|ANK>BOZ'] = [3, 585];
+    server.scenario.seats['210566|ANK>IST'] = [3, 585];
     const win = await journey(server);
     const rs = H.routes(win);
-    assert.ok(rs.some((r) => r.times === '21:00 → 22:41' && r.price === '₺585' && /tek bilet/.test(r.meta)));
+    assert.ok(rs.some((r) => r.times === '21:00 → 01:30' && r.price === '₺585' && /tek bilet/.test(r.meta)));
     assert.equal(rs.length, 7);
   });
 });

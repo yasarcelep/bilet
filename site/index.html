@@ -11,7 +11,7 @@
 <meta property="og:locale" content="tr_TR">
 <meta property="og:site_name" content="Bilet Bul">
 <meta property="og:title" content="Bilet Bul — dolu görünen trende yer bul">
-<meta property="og:description" content="ebilet'te Ankara → Bozüyük dolu mu? Ankara → Polatlı ve Polatlı → Bozüyük'te boş koltuk olabilir. Bu ücretsiz eklenti parçaları birleştirir, rotaları fiyatıyla sıralar.">
+<meta property="og:description" content="ebilet'te Ankara → İstanbul dolu mu? Ankara → Polatlı ve Polatlı → İstanbul'da boş koltuk olabilir. Bu ücretsiz eklenti parçaları birleştirir, rotaları fiyatıyla sıralar.">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Bilet Bul — dolu görünen trende yer bul">
 <meta name="twitter:description" content="ebilet'te dolu görünen seferler için ara istasyonlardaki boş koltukları birleştiren ücretsiz eklenti.">
@@ -135,7 +135,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     <p class="sub">ebilet'in sayfasında açılır, yolculuğunun bütün kalkışlarına bakar. Bulduğu rotaları fiyatıyla sıralar, hangi istasyonda koltuk değiştireceğini yazar.</p>
     <figure class="stage" style="margin:0 auto;max-width:640px">
       <p class="found"><b>Yer var</b>Dolu görünen trende, {{tickets}} biletle</p>
-      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → Bozüyük YHT, 6 Aralık, bütün kalkışlar. Aramalar duraklatılmış: {{progress}}, sıradaki arama {{next}}. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; Polatlı YHT'de aynı trende koltuk değiştiriliyor.">
+      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → İstanbul(Söğütlüçeşme), 6 Aralık, bütün kalkışlar. Aramalar duraklatılmış: {{progress}}, sıradaki arama {{next}}. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; Polatlı YHT'de aynı trende koltuk değiştiriliyor.">
         <div inert><!-- npm run build: gerçek panelin görüntüsü (scripts/panel-sample.js) --></div>
       </div>
       <figcaption class="cap">Örnek görünüm, uydurma verilerle. Fiyatlar gerçek değil.</figcaption>
@@ -177,7 +177,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   <div class="wrap">
     <h2>Panelde</h2>
     <ol class="steps">
-      <li>ebilet'te yolculuğunu ara, örneğin Ankara Gar → Bozüyük YHT. Panel o günün bütün kalkışlarına bakar; istersen bir <b>kalkış saati aralığı</b> seçersin.</li>
+      <li>ebilet'te yolculuğunu ara, örneğin Ankara Gar → İstanbul(Söğütlüçeşme). Panel o günün bütün kalkışlarına bakar; istersen bir <b>kalkış saati aralığı</b> seçersin.</li>
       <li>Panel sıradaki ara parçayı forma yazar ve Ara düğmesini öne çıkarır; sen sadece <kbd>Enter</kbd> tuşuna basarsın.</li>
       <li>Aramalar sürerken panel yalnız sıradaki adımı gösterir. <b>Duraklat</b> ile istediğin an rotalara bakabilirsin.</li>
       <li>Rotalar her aramada güncellenir: en ucuz, en erken varış, en az bilet.</li>
@@ -225,11 +225,11 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 
 <script>
 {
-  const stops = ['Ankara', 'Polatlı', 'Eskişehir', 'Bozüyük'];
-  const pos = [0, 32, 82, 100];
+  const stops = ['Ankara', 'Polatlı', 'Eskişehir', 'İstanbul'];
+  const pos = [0, 16, 34, 100];
   const cards = [
-    { h: 'ebilet\'in gösterdiği', p: '{{dep}} treni, Ankara → Bozüyük', alt: 'Ankara\'dan Bozüyük\'e tek parça, Polatlı ve Eskişehir üzerinden. Dolu.', segs: [[0, 100, 'var(--red)']], badge: '<span class="badge no">Dolu</span>' },
-    { h: 'Parça parça bakınca', p: 'Polatlı\'da aynı trende koltuk değiştir', alt: 'İki parça: Ankara → Polatlı ve Polatlı → Bozüyük. İkisinde de yer var.', segs: [[0, 32, 'var(--green)'], [32, 100, 'var(--green)']], badge: '<span class="badge yes">{{tickets}} bilet · ikisinde de yer var</span>' },
+    { h: 'ebilet\'in gösterdiği', p: '{{dep}} treni, Ankara → İstanbul', alt: 'Ankara\'dan İstanbul\'a tek parça, Polatlı ve Eskişehir üzerinden. Dolu.', segs: [[0, 100, 'var(--red)']], badge: '<span class="badge no">Dolu</span>' },
+    { h: 'Parça parça bakınca', p: 'Polatlı\'da aynı trende koltuk değiştir', alt: 'İki parça: Ankara → Polatlı ve Polatlı → İstanbul. İkisinde de yer var.', segs: [[0, 16, 'var(--green)'], [16, 100, 'var(--green)']], badge: '<span class="badge yes">{{tickets}} bilet · ikisinde de yer var</span>' },
   ];
   document.getElementById('compare').innerHTML = cards.map((c) => {
     const segs = c.segs.map(([a, b, col]) => `<div class="s" style="left:calc(${a}% + ${a ? 9 : 0}px);width:calc(${b - a}% - ${a ? 9 : 0}px - ${b < 100 ? 9 : 0}px);background:${col}"></div>`).join('');

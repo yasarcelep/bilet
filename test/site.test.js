@@ -54,12 +54,12 @@ describe('tanıtım sayfası', () => {
     assert.match(sample.body.textContent, /Kalkış saati: tüm gün/);
     assert.doesNotMatch(sample.body.textContent, /Hedefler/);
     assert.match(sample.body.textContent, /₺620/);
-    assert.match(sample.body.textContent, /18:05 → 19:46/);
+    assert.match(sample.body.textContent, /18:05 → 22:35/);
   });
 
   it('görsellerin metin karşılığı var', () => {
     const mock = doc.querySelector('.panel[role=img]');
-    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → Bozüyük.*sıradaki arama.*₺620.*Polatlı/);
+    assert.match(mock.getAttribute('aria-label'), /Ankara Gar → İstanbul.*sıradaki arama.*₺620.*Polatlı/);
     const rails = [...doc.querySelectorAll('.rail')];
     assert.ok(rails.length >= 2);
     for (const r of rails) assert.ok(r.getAttribute('role') === 'img' && r.getAttribute('aria-label'), 'rail has alt text');
@@ -93,8 +93,8 @@ describe('tanıtım sayfası', () => {
     const label = doc.querySelector('.panel').getAttribute('aria-label');
     assert.match(label, /^Panel örneği, uydurma verilerle/);
     assert.match(label, /Aramalar duraklatılmış: \d+ \/ \d+ arama yapıldı/);
-    assert.match(label, /sıradaki arama Eskişehir → Bozüyük YHT\./, 'the same next search as in the picture');
-    assert.match(label, /en ucuz rota ₺620: 18:05 kalkış.*19:46 varış, 2 bilet, aynı tren/i);
+    assert.match(label, /sıradaki arama Eskişehir → İstanbul\(Söğütlüçeşme\)\./, 'the same next search as in the picture');
+    assert.match(label, /en ucuz rota ₺620: 18:05 kalkış.*22:35 varış, 2 bilet, aynı tren/i);
   });
 
   it('kod kutusu katlı açılır, düğmeyle açılıp kapanır, kopyalama hep tüm kodu alır', async () => {

@@ -11,17 +11,17 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'src', 'ebilet-koltuk-bulucu.user.js'), 'utf8');
 
 /* ------------------------------------------------------------------ *
- *  A small line: Ankara Gar → Eryaman → Polatlı → Eskişehir → Bozüyük  *
+ *  A small line: Ankara Gar → Eryaman → Polatlı → Eskişehir → İstanbul  *
  * ------------------------------------------------------------------ */
 const ST = {
   ANK: { id: 98, name: 'ANKARA GAR' },
   ERY: { id: 1306, name: 'ERYAMAN YHT' },
   POL: { id: 244, name: 'POLATLI YHT' },
   ESK: { id: 93, name: 'ESKİŞEHİR' },
-  BOZ: { id: 1145, name: 'BOZÜYÜK YHT' },
+  IST: { id: 1325, name: 'İSTANBUL(SÖĞÜTLÜÇEŞME)' },
 };
-const ORDER = ['ANK', 'ERY', 'POL', 'ESK', 'BOZ'];
-const MIN_FROM_START = { ANK: 0, ERY: 14, POL: 36, ESK: 86, BOZ: 101 };
+const ORDER = ['ANK', 'ERY', 'POL', 'ESK', 'IST'];
+const MIN_FROM_START = { ANK: 0, ERY: 14, POL: 36, ESK: 86, IST: 270 };
 const keyOf = (id) => Object.keys(ST).find((k) => ST[k].id === id);
 
 // Default day: 6 December 2026 (Istanbul). The site sends the UTC start of that day.
@@ -41,10 +41,10 @@ function defaultScenario() {
       '210462|ANK>POL': [11, 240],
       '209996|ANK>POL': [5, 245],
       '210116|ANK>POL': [3, 240],
-      '210116|POL>BOZ': [4, 380],
+      '210116|POL>IST': [4, 380],
       '210294|POL>ESK': [2, 300],
-      '210294|ESK>BOZ': [6, 160],
-      '210462|ESK>BOZ': [1, 160],
+      '210294|ESK>IST': [6, 160],
+      '210462|ESK>IST': [1, 160],
     },
     business: {},            // same shape as seats, for a BUSİNESS class
     skips: {},               // trainId -> station keys the train passes without stopping
@@ -146,7 +146,7 @@ const FORM_HTML = `
 </div>
 <button id="searchSeferButton" type="button">Sefer Ara</button>`;
 
-const CITY = { ANK: 'ANKARA', ERY: 'ANKARA', POL: 'ANKARA', ESK: 'ESKİŞEHİR', BOZ: 'BİLECİK' };
+const CITY = { ANK: 'ANKARA', ERY: 'ANKARA', POL: 'ANKARA', ESK: 'ESKİŞEHİR', IST: 'İSTANBUL' };
 
 // win.__missing: station keys the list leaves out, as ebilet's list sometimes does.
 function wireForm(win, missing = []) {
@@ -243,7 +243,7 @@ function search(win, server, from, to, date = DAY_API) {
 const root = (win) => win.document.getElementById('tcdd-split-panel').shadowRoot;
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 // Visible text with a space between separate pieces, like a reader sees it
-// ("₺620 18:05 → 19:46", not "₺62018:05 → 19:46").
+// ("₺620 18:05 → 22:35", not "₺62018:05 → 22:35").
 function textOf(el) {
   const parts = [];
   const walk = (n) => {
