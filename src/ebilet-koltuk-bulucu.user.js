@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.22.0
+// @version      0.22.1
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @homepageURL  https://github.com/yasarcelep/bilet
 // @supportURL   https://github.com/yasarcelep/bilet/issues
@@ -51,7 +51,7 @@
   'use strict';
   if (window.__biletLoaded) return;
   window.__biletLoaded = true;
-  const VERSION = '0.22.0';   // the same as @version above; npm test checks it
+  const VERSION = '0.22.1';   // the same as @version above; npm test checks it
 
   const CFG = {
     searchMatch: /\/train-availability(\?|$)/i,
@@ -119,9 +119,13 @@
     rangeEdit: null,  // the departure-time range being edited: { from, to, was }
   };
   const state = { lastSearch: null, lastSeat: null, store };
+  // Forget the search in ebilet's form (and its message): the next one is planned afresh.
+  const NO_FILL = { fill: null, fillMsg: '', lastFilledKey: null };
   window.__bilet = state;
 
   const pairKey = (trainId, a, b) => `${trainId}|${a}>${b}`;
+  // "train|a>b" back to numbers, or null
+  const parsePair = (k) => { const m = k.match(/^(\d+)\|(\d+)>(\d+)$/); return m ? { train: +m[1], a: +m[2], b: +m[3] } : null; };
   const searchedKey = (a, b, day) => `${a}>${b}|${day}`;
 
   /* ------------------------------------------------------------------ *
@@ -178,9 +182,9 @@
     store.searched[k] = Date.now();
     store.failed[k] = status;
     addLog({ a, b, day, kind: 'error', status, why: whyOf(resp), skipped: true });
-    Object.assign(ui, { fill: null, fillMsg: '', lastFilledKey: null });
+    Object.assign(ui, NO_FILL);
     save(); render();
-    const m = model();
+    const m = shownModel();
     announce(`ebilet ${title(nameOf(a))} → ${title(nameOf(b))} aramasına hata verdi (HTTP ${status}), arama atlandı.` +
       (m.phase === 'done' ? ' Aramalar bitti.' : ''));
   }
@@ -237,7 +241,7 @@
       if (n > b.n) b.n = n;
       if (price != null && n > 0 && (b.price == null || price < b.price)) b.price = price;
     }
-    const per = {}, cl = [];
+    const cl = [];
     let usable = 0, disabled = 0, price = null, cls = null;
     const all = { usable: 0, price: null, cls: null, cl: [] };  // with wheelchair seats, for the setting
     for (const [name, b] of Object.entries(best)) {
@@ -246,14 +250,13 @@
       else usable += b.n;
       all.usable += b.n;
       if (b.n > 0) {
-        if (!ignored) per[name] = b.n;
         if (!ignored) cl.push({ name, n: b.n, price: b.price });
         all.cl.push({ name, n: b.n, price: b.price });
         if (b.price != null && !ignored && (price == null || b.price < price)) { price = b.price; cls = name; }
         if (b.price != null && (all.price == null || b.price < all.price)) { all.price = b.price; all.cls = name; }
       }
     }
-    return { usable, disabled, per, price, cls, cl, all };
+    return { usable, disabled, price, cls, cl, all };
   }
 
   // What n people pay on a pair: ebilet's prices are per person, and the seats
@@ -306,7 +309,7 @@
   }
 
   const tz = { timeZone: 'Europe/Istanbul' };
-  const dayOf2 = (ms) => (ms == null ? '?' : new Date(ms).toLocaleDateString('tr-TR', tz));
+  const dayOfMs = (ms) => (ms == null ? '?' : new Date(ms).toLocaleDateString('tr-TR', tz));
   const fmtTime = (ms) => (ms == null ? '' : new Date(ms).toLocaleTimeString('tr-TR', Object.assign({ hour: '2-digit', minute: '2-digit' }, tz)));
   const fmtDay = (day) => {
     const m = String(day).match(/(\d+)\.(\d+)\.(\d+)/);
@@ -329,10 +332,7 @@
     if (!j) return;
     for (const [a, b] of pairs) for (const m of [store.searched, store.missed, store.failed]) delete m[searchedKey(a, b, j.day)];
     j.again = (first || pairs).map(([a, b]) => [a, b]);
-    ui.lastFilledKey = null;
-    ui.fillMsg = '';
-    ui.fill = null;
-    ui.paused = false;
+    Object.assign(ui, NO_FILL, { paused: false });
     save(); render();
   }
   const fmtPrice = (p) => (p == null ? '₺?' : '₺' + Math.round(p).toLocaleString('tr-TR'));
@@ -373,12 +373,12 @@
     // trains we knew on this pair that are gone now: no seats left
     const seen = new Set(trains.map((t) => String(t.id)));
     for (const [k, p] of Object.entries(store.pairs)) {
-      const m = k.match(/^(\d+)\|(\d+)>(\d+)$/);
-      if (!m || +m[2] !== a || +m[3] !== b || seen.has(m[1]) || p.ts >= now) continue;
-      if (dayOf2(p.dep) !== day) continue;
+      const q = parsePair(k);
+      if (!q || q.a !== a || q.b !== b || seen.has(String(q.train)) || p.ts >= now) continue;
+      if (dayOfMs(p.dep) !== day) continue;
       const was = seatsOf(p);
       if (was.usable > 0) changes.push({ dep: p.dep, from: was.usable, to: 0 });
-      store.pairs[k] = Object.assign({}, p, { usable: 0, per: {}, price: null, all: { usable: 0, price: null, cls: null }, ts: now, gone: true });
+      store.pairs[k] = Object.assign({}, p, { usable: 0, price: null, cls: null, cl: [], all: { usable: 0, price: null, cls: null, cl: [] }, ts: now, gone: true });
     }
     addLog({ a, b, day, kind: trains.length ? 'ok' : 'empty', n: trains.length, free, changes });
     store.searched[searchedKey(a, b, day)] = now;
@@ -413,7 +413,7 @@
     const opened = changes.filter((c) => c.from === 0 && c.to > 0).length;
     if (opened) t += ` ${opened} seferde yer açıldı.`;
     if (ui.fillMsg) return `${t} ${ui.fillMsg}`;
-    const m = model();
+    const m = shownModel();
     if (m.j && partOfJourney(ls)) {
       t += ` ${m.routes.length ? `${m.routes.length} rota bulundu.` : 'Henüz rota yok.'}`;
       if (!m.next) t += ' Tüm aramalar tamam.';
@@ -447,7 +447,7 @@
     }
     j.slow = [...new Set([...byType(ls.trains), ...slowOf(ls.trains.map((t) => ({ id: t.id, dur: arrOf(t) - depOf(t) })))])];
     store.journey = j;
-    Object.assign(ui, { live: true, paused: false, rangeEdit: null, tab: null, fill: null, fillMsg: '', lastFilledKey: null });
+    Object.assign(ui, NO_FILL, { live: true, paused: false, rangeEdit: null, tab: null });
   }
 
   // ebilet gives each train a type: "YHT" for the high-speed ones, "AH" (anahat)
@@ -520,19 +520,20 @@
     if (!CFG.slowTrains) {
       const by = new Map();
       for (const [k, p] of Object.entries(store.pairs)) {
-        const m = k.match(/^(\d+)\|(\d+>\d+)$/);
-        if (!m || p.dep == null || p.arr == null || dayOf2(p.dep) !== day) continue;
-        if (!by.has(m[2])) by.set(m[2], []);
-        by.get(m[2]).push({ id: +m[1], dur: p.arr - p.dep });
+        const q = parsePair(k);
+        if (!q || p.dep == null || p.arr == null || dayOfMs(p.dep) !== day) continue;
+        const ab = `${q.a}>${q.b}`;
+        if (!by.has(ab)) by.set(ab, []);
+        by.get(ab).push({ id: q.train, dur: p.arr - p.dep });
       }
       for (const [ab, list] of by) slowOn.set(ab, new Set(slowOf(list)));
     }
     for (const [k, raw] of Object.entries(store.pairs)) {
       const p = seatsOf(raw);
       if (!(p.usable >= need()) || p.dep == null || p.arr == null) continue;
-      const m = k.match(/^(\d+)\|(\d+)>(\d+)$/);
-      if (!m) continue;
-      const train = +m[1], a = +m[2], b = +m[3];
+      const q = parsePair(k);
+      if (!q) continue;
+      const { train, a, b } = q;
       if (!idx.has(a) || !idx.has(b) || idx.get(a) >= idx.get(b)) continue;
       if (isSlow(train) || (slowOn.get(`${a}>${b}`) || new Set()).has(train)) continue;
       const fare = fareFor(p, need());
@@ -548,18 +549,21 @@
   const firstLegOk = (e) => byArr(J().range) || inRange(e.dep, J().range);
   const lastLegOk = (e) => !byArr(J().range) || inRange(e.arr, J().range);
 
+  const MAX_ROUTES = 400;
   function findRoutes() {
     const j = J();
     const stations = journeyStations();
     const edges = buildEdges(stations);
     const routes = [];
+    let cut = false;
     const sameTrainDirect = (x, y) => {
       const p = seatsOf(store.pairs[pairKey(x.train, x.a, y.b)]);
       return p && p.usable >= need();
     };
     const dfs = (st, arrT, last, legs) => {
       if (st === j.d) { if (lastLegOk(legs[legs.length - 1])) routes.push(legs); return; }
-      if (legs.length >= CFG.maxLegs || routes.length > 400) return;
+      if (legs.length >= CFG.maxLegs) return;
+      if (routes.length > MAX_ROUTES) { cut = true; return; }
       for (const e of edges.get(st) || []) {
         if (!legs.length) { if (!firstLegOk(e)) continue; }
         else if (e.train === last.train) {
@@ -573,6 +577,7 @@
       }
     };
     dfs(j.o, null, null, []);
+    if (cut) log(`route search stopped at ${MAX_ROUTES} routes`);
     return { stations, routes: routes.map(summarize) };
   }
 
@@ -768,9 +773,9 @@
     store.searched[k] = Date.now();
     store.missed[k] = st;
     addLog({ a, b, day, kind: 'missed', st });
-    Object.assign(ui, { fill: null, fillMsg: '', lastFilledKey: null });
+    Object.assign(ui, NO_FILL);
     save(); render();
-    const m = model();
+    const m = shownModel();
     announce(`${title(nameOf(st))} ebilet'in istasyon listesinde yok, ${title(nameOf(a))} → ${title(nameOf(b))} araması atlandı.` +
       (m.phase === 'done' ? ' Aramalar bitti.' : ''));
   }
@@ -1143,9 +1148,13 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     return m;
   }
 
+  // The model of the last render: what is announced right after a redraw.
+  let lastModel = null;
+  const shownModel = () => lastModel || model();
   function render() {
+    lastModel = null;
     if (!ensurePanel()) { document.addEventListener('DOMContentLoaded', render, { once: true }); return; }
-    const m = model();
+    const m = lastModel = model();
     // the next search goes into the form only while the searches run
     if (m.phase === 'run' && !ui.collapsed && !ui.settings) maybeAutoFill(m.next);
     if (m.phase !== 'run' && unwatch) unwatch();
@@ -1274,7 +1283,7 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   }
 
   function pause() {
-    Object.assign(ui, { paused: true, fill: null, fillMsg: '', lastFilledKey: null, tab: null, focusKey: 'pause' });
+    Object.assign(ui, NO_FILL, { paused: true, tab: null, focusKey: 'pause' });
     render();
     announce('Aramalar duraklatıldı. Rotalara, seferlere ve geçmişe bakabilirsin; sürdürmek için Devam et.');
   }
@@ -1287,15 +1296,15 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
   function editRange() {
     const j = J(), deps = Object.values(j.deps).filter((x) => x != null).sort((x, y) => x - y);
     const r = j.range || { from: deps.length ? fmtTime(deps[0]) : '06:00', to: deps.length ? fmtTime(deps[deps.length - 1]) : '23:59' };
-    Object.assign(ui, { rangeEdit: { from: r.from, to: r.to, by: r.by || 'dep', was: ui.paused }, paused: true, fill: null, fillMsg: '', lastFilledKey: null, focusKey: 'rf' });
+    Object.assign(ui, { rangeEdit: { from: r.from, to: r.to, by: r.by || 'dep', was: ui.paused }, paused: true, focusKey: 'rf' }, NO_FILL);
     render();
   }
   function setRange(r) {
     J().range = r;
     J().ts = Date.now();
-    Object.assign(ui, { rangeEdit: null, paused: false, fill: null, fillMsg: '', lastFilledKey: null, focusKey: '@primary' });
+    Object.assign(ui, NO_FILL, { rangeEdit: null, paused: false, focusKey: '@primary' });
     save(); render();
-    const m = model();
+    const m = shownModel();
     announce(`${rangeName(r)}: ${rangeText(r)}. ${m.routes.length ? `${m.routes.length} rota.` : 'Henüz rota yok.'}${m.next ? ` Sıradaki arama: ${title(nameOf(m.next.a))} → ${title(nameOf(m.next.b))}.` : ''}`);
   }
   function rangeBox(m) {
@@ -1626,9 +1635,9 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     a.style.marginTop = '14px';
     a.appendChild(button('Bitti', 'btn primary', () => { ui.settings = false; render(); }));
     a.appendChild(button('Tüm verileri sil', 'btn', () => {
-      store.pairs = {}; store.searched = {}; store.missed = {}; store.failed = {}; store.journey = null; store.log = [];
-      state.lastSearch = null; ui.settings = false;
-      Object.assign(ui, { fillMsg: '', lastFilledKey: null, live: false, paused: false, fill: null, rangeEdit: null, tab: null });
+      Object.assign(store, emptyStore());          // settings stay
+      Object.assign(state, { lastSearch: null, lastSeat: null });
+      Object.assign(ui, NO_FILL, { settings: false, live: false, paused: false, rangeEdit: null, tab: null });
       save(); render();
       announce('Tüm veriler silindi.');
     }));

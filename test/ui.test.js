@@ -118,6 +118,18 @@ describe('panel arayüzü', () => {
     assert.equal(H.phase(win), 'start');
     assert.equal(win.__bilet.store.log.length, 0);
     assert.equal(win.__bilet.store.journey, null);
+    assert.equal(Object.keys(win.__bilet.store.names).length, 0, 'station names go too');
+    assert.equal(win.__bilet.lastSeat, null);
+  });
+
+  it('listeden çıkan trenin çiftinde eski sınıf ve fiyat kalmaz', async () => {
+    const win = await H.openPage(server);
+    await H.search(win, server, 'ANK', 'POL');
+    delete server.scenario.trains[210462];
+    await H.search(win, server, 'ANK', 'POL');
+    const p = win.__bilet.store.pairs['210462|' + H.ST.ANK.id + '>' + H.ST.POL.id];
+    assert.equal(p.gone, true);
+    assert.deepEqual(JSON.parse(JSON.stringify([p.usable, p.price, p.cls, p.cl, p.all.cl])), [0, null, null, [], []]);
   });
 
   it('sayfa ya da panel hiçbir senaryoda JavaScript hatası vermez', async () => {
