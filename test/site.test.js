@@ -205,6 +205,11 @@ describe('tanıtım sayfası', () => {
     assert.match(llms, /^# bilet\n\n> /, 'llms.txt: a title and a summary line');
     assert.match(llms, /https:\/\/bilet\.sarman\.tools\/ebilet-koltuk-bulucu\.user\.js/);
     assert.doesNotMatch(llms, /açık kaynak|open source/i);
+    // Without a charset, browsers read the Turkish letters as Latin-1 (gÃ¶rÃ¼nen).
+    const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
+    for (const f of ['llms.txt', 'robots.txt', 'sitemap.xml', 'ebilet-koltuk-bulucu.user.js', 'ebilet-koltuk-bulucu.meta.js']) {
+      assert.match(headers, new RegExp(`^/${f.replace(/\./g, '\\.')}\\n  Content-Type: [^\\n]*; charset=utf-8$`, 'm'), `${f}: charset=utf-8`);
+    }
     assert.match(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8'), /Allow: \/[\s\S]*Sitemap: https:\/\/bilet\.sarman\.tools\/sitemap\.xml/);
     assert.match(fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8'), /<loc>https:\/\/bilet\.sarman\.tools\/<\/loc>/);
     const ld = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
