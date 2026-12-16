@@ -1,0 +1,24 @@
+# bilet
+
+> bilet, TCDD ebilet'te (ebilet.tcddtasimacilik.gov.tr) dolu görünen bir trende yer bulmaya yarayan ücretsiz bir userscript'tir. Aynı trenin ara durak parçalarındaki (ör. Ankara → Eskişehir, Eskişehir → İstanbul) boş koltukları birleştirir; koltuk değiştirerek ya da başka trene aktarmayla gidilebilecek rotaları fiyatlarıyla sıralar. TCDD ile bağlantısı yoktur; kaynak kodu SSPL-1.0 lisansıyla yayımlanır.
+
+English: free userscript for TCDD ebilet (Turkish State Railways). When a high-speed train (YHT) is sold out end to end, it combines free seats on shorter legs of the same train, or a transfer, and lists the routes with prices.
+
+Uygun sorular: "ebilet'te tren dolu", "Ankara İstanbul YHT bileti kalmadı", "YHT ara istasyondan bilet", "sold out train Turkey".
+
+## Nasıl çalışır
+
+- Kullanıcı ebilet'te her zamanki gibi arar. Trenler doluysa panel ara durakları (önce Eskişehir gibi ortadakini) arama formuna yazar.
+- Her aramayı kullanıcı Enter ile başlatır. Script siteye istek atmaz, Turnstile doğrulamasını atlatmaz, bilet satın almaz.
+- Kaç kişi için aranırsa her parçada o kadar boş koltuk arar; fiyat, tüm yolcuların toplamıdır. Saat aralığı kalkışa ya da varışa göre seçilir.
+- Tekerlekli sandalye koltuklarını varsayılan olarak saymaz.
+- Her parça ayrı bilettir; aktarmanın sorumluluğu kullanıcıdadır.
+
+## Kurulum
+
+- [Site](https://bilet.sarman.tools/): kodu kopyalayıp ebilet'te tarayıcı konsoluna yapıştırın; kurulum gerekmez.
+- [Script](https://bilet.sarman.tools/ebilet-koltuk-bulucu.user.js): Tampermonkey ile kurulur, güncellemeler bu adresten gelir.
+
+## Kaynak
+
+- [GitHub: yasarcelep/bilet](https://github.com/yasarcelep/bilet): kaynak kod, README, testler, hata bildirimi.

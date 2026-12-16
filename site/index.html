@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>bilet — ebilet'te dolu görünen trende yer bul</title>
+<meta name="description" content="ebilet'te uçtan uca dolu görünen seferler için ara istasyonlardaki boş koltukları birleştiren, resmi olmayan ücretsiz bir userscript.">
+<link rel="canonical" href="https://bilet.sarman.tools/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM'ler için özet">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "bilet", "alternateName": "ebilet koltuk bulucu", "url": "https://bilet.sarman.tools/", "downloadUrl": "https://bilet.sarman.tools/ebilet-koltuk-bulucu.user.js", "applicationCategory": "TravelApplication", "operatingSystem": "Web tarayıcı (Chrome, Firefox, Safari, Edge)", "inLanguage": "tr", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TRY"}, "license": "https://spdx.org/licenses/SSPL-1.0.html", "codeRepository": "https://github.com/yasarcelep/bilet", "description": "TCDD ebilet'te dolu görünen trenlerde ara istasyon parçalarındaki boş koltukları birleştirip gidilebilecek rotaları fiyatıyla sıralayan ücretsiz userscript. TCDD ile bağlantısı yoktur.", "softwareVersion": "{{version}}"}</script>
+<meta property="og:url" content="https://bilet.sarman.tools/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:site_name" content="bilet">
+<meta property="og:title" content="bilet — dolu görünen trende yer bul">
+<meta property="og:description" content="ebilet'te Ankara → İstanbul dolu mu? Ankara → Eskişehir ve Eskişehir → İstanbul'da boş koltuk olabilir. Bu ücretsiz eklenti parçaları birleştirir, rotaları fiyatıyla sıralar.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="bilet — dolu görünen trende yer bul">
+<meta name="twitter:description" content="ebilet'te dolu görünen seferler için ara istasyonlardaki boş koltukları birleştiren ücretsiz eklenti.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;600&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet"></noscript>
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0d10);--ink:light-dark(#0b0d10,#f3f4f6);--muted:light-dark(#5d6470,#9aa3af);--line:light-dark(#e6e8ec,#23272e);--card:light-dark(#f5f6f8,#14171c);--red:light-dark(#d10914,#ff4d57);--redtext:light-dark(#b30710,#ff6b73);--redsoft:light-dark(#fde8ea,#2a1215);--green:light-dark(#087a41,#34d399);--amber:light-dark(#a35a00,#f5b84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip;margin:0}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1160px;margin:0 auto}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(28px,5vw,64px);align-items:center}
+h1{font-weight:750;font-size:clamp(40px,5.6vw,64px);line-height:1.02;letter-spacing:-.035em;margin:0 0 18px}
+.lead{font-size:19px;color:var(--muted);max-width:34ch;margin:0 0 28px}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.btn{font:600 16px Geist,sans-serif;border-radius:999px;padding:13px 22px;min-height:48px;cursor:pointer;border:1px solid transparent;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.primary{background:var(--red);color:light-dark(#fff,#0b0d10)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--card)}
+.btn:focus-visible,a:focus-visible,.tab:focus-visible,pre:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:10;text-decoration:none;font-weight:600}
+.skip:focus{top:12px}
+.trust a{color:inherit}
+@media(forced-colors:active){.rail .s,.rail .d,.trust li::before{forced-color-adjust:none}.badge,.rail .sw{border:1px solid CanvasText}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.btn.done{background:var(--green);color:light-dark(#fff,#0b0d10)}
+.trust{display:flex;flex-wrap:wrap;gap:8px 20px;margin:26px 0 0;padding:0;list-style:none;color:var(--muted);font-size:14px}
+.trust li::before{content:"✓ ";color:var(--green);font-weight:700}
+.stage{position:relative;border-radius:28px;background:var(--red);padding:clamp(20px,3.5vw,40px);overflow:hidden}
+.stage::before{content:"";position:absolute;inset:auto -10% -40% -10%;height:70%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 3px,transparent 3px 46px);transform:perspective(400px) rotateX(58deg);transform-origin:bottom}
+.panel{max-width:410px;margin:0 auto;position:relative}
+.cap{color:#fff;font-size:13px;text-align:center;margin:14px 0 0;position:relative}
+.found{position:absolute;z-index:2;bottom:clamp(44px,6vw,64px);left:clamp(10px,2vw,18px);margin:0;background:#fff;color:#0b0d10;border-radius:16px;padding:8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.3}
+.found b{display:block;color:#087a41;font-size:20px;letter-spacing:-.02em}
+.eyebrow{color:var(--muted);font-size:14px;margin:0 0 14px}
+@media(max-width:560px){.found{position:relative;bottom:0;left:0;display:inline-block;margin:0 0 14px}}
+h2{font-weight:750;font-size:clamp(28px,3.4vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 28px;max-width:60ch}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.compare.hero-rail{grid-template-columns:minmax(0,1fr)}
+.cmp{border:1px solid var(--line);border-radius:20px;padding:22px}
+.cmp h2{margin:0 0 4px;font-size:17px;font-weight:700;line-height:1.3;letter-spacing:0}
+.cmp p{margin:0 0 18px;color:var(--muted);font-size:15px}
+.cmp h2.then{margin-top:22px}
+.rail{position:relative;height:84px;margin:8px 8px 4px}.rail.swap{height:110px}
+.rail::before{content:"";position:absolute;left:0;right:0;top:41px;height:2px;background:var(--line)}
+.rail .s{position:absolute;top:38px;height:8px;border-radius:4px}
+.rail .s.no{background:var(--red)}.rail .s.ok{background:var(--green)}
+.rail .d{position:absolute;top:34px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--bg);border:3px solid var(--ink)}
+.rail .badge{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.rail .n{position:absolute;top:56px;font-size:13px;color:var(--muted);white-space:nowrap;transform:translateX(-50%)}
+.rail .sw{position:absolute;top:80px;transform:translateX(-50%);white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.rail .n.l{transform:translateX(-8px)}.rail .n.r{transform:translateX(calc(-100% + 8px))}
+.badge{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px}
+.badge.no{background:var(--redsoft);color:var(--redtext)}
+.badge.yes{background:color-mix(in srgb,var(--green) 14%,transparent);color:light-dark(#06663a,var(--green))}
+.tabs{display:inline-flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;margin-bottom:18px}
+.tab{font:600 15px Geist,sans-serif;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 18px;min-height:40px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;background:var(--card);border-radius:18px;padding:18px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;margin-bottom:12px}
+.note{color:var(--muted);font-size:15px;margin:14px 0 0}
+.warn{margin:18px 0 0;padding:14px 18px;border:1px solid var(--amber);border-left-width:5px;border-radius:12px;background:var(--card);color:var(--ink);font-size:16px}
+.warn b:first-child{display:block;margin-bottom:4px}
+.warn code.k{font-size:16px;padding:3px 9px;user-select:all}
+kbd,code.k{font:600 13.5px "Geist Mono",ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:6px;white-space:nowrap}
+.editor{border-radius:20px;overflow:clip;background:#0d1117;border:1px solid #23272e}
+.ebar{position:sticky;top:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;background:#161b22;border-bottom:1px solid #23272e;color:#c9d1d9}
+.ebar b{font-weight:600}
+.ebar small{color:#8b949e;font-size:13px;margin-left:8px}
+pre.folded{max-height:300px;overflow-y:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.more{display:flex;justify-content:center;padding:10px;border-top:1px solid #23272e;background:#161b22}
+.more .btn{min-height:40px;padding:9px 18px;font-size:15px;background:transparent;color:#c9d1d9;border-color:#30363d}
+.more .btn:hover{background:#21262d}
+.more .btn:focus-visible{outline-color:#c9d1d9}
+pre{overflow:auto;margin:0;padding:18px;color:#c9d1d9;font:13px/1.55 "Geist Mono",ui-monospace,monospace;white-space:pre}
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.feat div{border:1px solid var(--line);border-radius:20px;padding:22px}
+.feat h3{margin:0 0 6px;font-size:17px}
+.feat p{margin:0;color:var(--muted);font-size:15px}
+footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+.foot p{margin:4px 0}.foot a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.a11y{margin:0;padding-left:20px;color:var(--muted);max-width:70ch}
+.a11y li{margin:6px 0}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.lead{max-width:none}}
+@media(max-width:700px){.compare,.feat{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<a class="skip" href="#main">İçeriğe geç</a>
+<header class="band" style="padding-block:0">
+  <div class="wrap bar">
+    <div class="logo">bilet</div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+<section class="band" style="padding-top:clamp(16px,3vw,40px)">
+  <div class="wrap hero">
+    <div>
+      <p class="eyebrow">TCDD Taşımacılık ile bağlantısı yoktur.</p>
+      <h1>Dolu görünen trende yer bul.</h1>
+      <p class="lead">ebilet, yolun başından sonuna boş tek bir koltuk yoksa treni dolu gösterir. bilet ara istasyonlardaki boş koltukları birleştirir, gidilebilecek rotaları fiyatıyla sıralar.</p>
+      <div class="actions">
+        <button class="btn primary" id="copyTop" type="button">Kodu kopyala</button>
+        <a class="btn ghost" href="#kullanim">Nasıl kullanılır</a>
+      </div>
+      <ul class="trust"><li>Ücretsiz</li><li><a href="https://github.com/yasarcelep/bilet/blob/main/LICENSE">Kaynak kodu ortada (SSPL-1.0)</a></li><li>Kurulum gerekmez</li><li>Veri tarayıcında kalır</li><li><a href="#erisilebilirlik">Erişilebilir: WCAG 2.2 AA hedefli</a></li></ul>
+    </div>
+    <div>
+      <div class="compare hero-rail" id="compare"></div>
+      <p class="warn" role="note" id="sorumluluk"><b>⚠ Aktarma senin sorumluluğunda</b>Her parça ayrı bir bilettir. Tren gecikir, aktarmayı kaçırır ya da koltuğuna geçemezsen bunun sorumluluğu bilet'te değil. İade ve değişiklik TCDD'nin kurallarına göre olur. Bileti almadan önce aktarmayı kendin değerlendir.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap">
+    <h2>Panel böyle görünür</h2>
+    <p class="sub">ebilet'in sayfasında açılır, yolculuğunun bütün hızlı trenlerine bakar. Bulduğu rotaları fiyatıyla sıralar, hangi istasyonda koltuk değiştireceğini yazar.</p>
+    <figure class="stage" style="margin:0 auto;max-width:640px">
+      <p class="found"><b>Yer var</b>Dolu görünen trende, {{tickets}} biletle</p>
+      <div class="panel" role="img" aria-label="Panel örneği, uydurma verilerle. Yolculuk Ankara Gar → İstanbul(Söğütlüçeşme), 6 Aralık, bütün hızlı trenler. Aramalar bitti: {{progress}}. Rotalar sekmesi açık, {{routes}} rota bulundu. En ucuz rota {{price}}: {{dep}} kalkış Ankara Gar'dan, {{arr}} varış, {{tickets}} bilet, {{kind}}; {{via}}'de aynı trende koltuk değiştiriliyor.">
+        <div inert><!-- npm run build: gerçek panelin görüntüsü (scripts/panel-sample.js) --></div>
+      </div>
+      <figcaption class="cap">Örnek görünüm, uydurma verilerle. Fiyatlar gerçek değil.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="kullanim">
+  <div class="wrap">
+    <h2>Nasıl kullanılır</h2>
+    <p class="sub">Önerilen yol konsol: kodu kopyala, ebilet'te konsola yapıştır, hiçbir şey kurman gerekmez. Her açılışta otomatik çalışsın istersen Tampermonkey sekmesine bak.</p>
+    <div class="tabs" role="tablist" aria-label="Kurulum yolu">
+      <button class="tab" role="tab" id="t-console" aria-selected="true" aria-controls="p-console" type="button">Konsol</button>
+      <button class="tab" role="tab" id="t-tm" aria-selected="false" aria-controls="p-tm" tabindex="-1" type="button">Tampermonkey</button>
+    </div>
+    <div id="p-console" role="tabpanel" aria-labelledby="t-console">
+      <ol class="steps">
+        <li>Aşağıdan <b>kodu kopyala</b>.</li>
+        <li><a href="https://ebilet.tcddtasimacilik.gov.tr/">ebilet.tcddtasimacilik.gov.tr</a> sitesini aç.</li>
+        <li>Konsolu aç: <kbd>F12</kbd> ya da Mac'te <kbd>⌥ ⌘ J</kbd>, sonra <b>Console</b>.</li>
+        <li>Kodu yapıştır, <kbd>Enter</kbd>. Panel sağ altta açılır.</li>
+      </ol>
+      <p class="warn" role="note"><b>⚠ Yapıştırma engellenirse</b>Chrome ilk seferde uyarı verir. Konsola <code class="k">allow pasting</code> yaz (yapıştırma değil, elle yaz), <kbd>Enter</kbd> tuşuna bas, sonra kodu yeniden yapıştır.</p>
+      <p class="note">Sayfa yenilenince kodu tekrar yapıştırman gerekir.</p>
+    </div>
+    <div id="p-tm" role="tabpanel" aria-labelledby="t-tm" hidden>
+      <ol class="steps">
+        <li>Tarayıcına <a href="https://www.tampermonkey.net/" rel="noopener">Tampermonkey</a> eklentisini kur.</li>
+        <li>Chrome, Edge ya da Brave'de: <code class="k">chrome://extensions</code> → Tampermonkey → Ayrıntılar → <b>Allow User Scripts</b>'i (Kullanıcı komut dosyalarına izin ver) aç. Bu seçenek yoksa sağ üstten <b>Geliştirici modu</b>'nu aç. Firefox'ta bu adım yok.</li>
+        <li><a href="ebilet-koltuk-bulucu.user.js">Scripti kur</a> bağlantısına tıkla; Tampermonkey kurulum ekranını açar, <b>Yükle</b>'ye bas.</li>
+        <li>ebilet'i yeni sekmede aç; panel kendiliğinden görünür.</li>
+      </ol>
+      <p class="note">Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et. Yeni sürümler bu siteden kendiliğinden gelir; hemen almak için Tampermonkey simgesi → <b>Kullanıcı betiği güncellemelerini kontrol et</b>, sonra ebilet'i yenile. Çalışan sürümü panelin Ayarlar'ında görürsün. Listede eski "Bilet Bul" da varsa onu sil; ikisi açıkken iki panel çıkar.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Panelde</h2>
+    <ol class="steps">
+      <li>ebilet'te yolculuğunu ara, örneğin Ankara Gar → İstanbul(Söğütlüçeşme). Panel o günün hızlı trenlerine bakar. Önce yolun ortasındaki durağa, sonra gerekirse daha yakın ya da uzak duraklara bakar; bir tren baştan sona gidebilir olunca durur. Yavaş trenler Ayarlar'dan açılır; istersen bir <b>kalkış ya da varış saati aralığı</b> seçersin.</li>
+      <li>Panel sıradaki ara parçayı forma yazar ve Ara düğmesini öne çıkarır; sen sadece <kbd>Enter</kbd> tuşuna basarsın.</li>
+      <li>Aramalar sürerken panel yalnız sıradaki adımı gösterir. <b>Duraklat</b> ile istediğin an rotalara bakabilirsin.</li>
+      <li>Rotalar her aramada güncellenir: en ucuz, en erken varış, en az bilet.</li>
+    </ol>
+    <h3 style="margin:28px 0 6px;font-size:17px">Klavye, ekran okuyucu ve sesli kullanım</h3>
+    <ul class="a11y">
+      <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd> paneli açar ve klavye odağını panele getirir. Sekmeler arasında ok tuşlarıyla geçilir.</li>
+      <li>Her aramanın sonucu ekran okuyucuya duyurulur: kaç trende yer olduğu, kaç rota bulunduğu, sıradaki arama.</li>
+      <li>Ayarlardaki <b>Sesli bildirim</b> açılırsa aynı duyurular cihazındaki Türkçe sesle okunur. Metin hiçbir yere gönderilmez.</li>
+      <li>Düğmelerin adı ekranda yazanla aynıdır; sesle kontrol (macOS Sesle Denetim, Windows Sesli Erişim, Android Voice Access) ile “Formu doldur'a dokun” gibi komutlar çalışır.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="kod" style="padding-top:0">
+  <div class="wrap">
+    <div class="editor">
+      <div class="ebar">
+        <div><b>ebilet-koltuk-bulucu.user.js</b><small id="meta"></small></div>
+        <button class="btn primary" id="copy" type="button" style="min-height:40px;padding:9px 18px;font-size:15px">Kodu kopyala</button>
+      </div>
+      <pre id="code" tabindex="0" aria-label="Scriptin kodu"><!-- npm run build: src/ebilet-koltuk-bulucu.user.js --></pre>
+      <div class="more" hidden><button class="btn" id="more" type="button" aria-controls="code" aria-expanded="false">Kodun tamamını göster</button></div>
+    </div>
+    <p class="note" id="copymsg" role="status"></p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap feat">
+    <div><h3>Siteye istek atmaz</h3><p>Yalnızca senin ebilet'te yaptığın aramaların yanıtlarını okur. Kendi başına arama yapmaz, Ara'ya basmaz.</p></div>
+    <div><h3>Veri sende kalır</h3><p>Sonuçlar sadece senin tarayıcında 6 saat saklanır, hiçbir yere gönderilmez.</p></div>
+    <div id="erisilebilirlik"><h3>Erişilebilir</h3><p><a href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a> AA hedefli: klavye, ekran okuyucu ve sesle kontrolle kullanılır, sonuçlar istersen sesli okunur. Gerçek ekran okuyucuyla henüz denenmedi; bir engel görürsen <a href="https://github.com/yasarcelep/bilet/issues">bildir</a>.</p></div>
+    <div><h3>Bilet ebilet'ten</h3><p>Rotayı bulduktan sonra biletleri her zamanki gibi ebilet'te alırsın. Engelli (tekerlekli sandalye) koltukları varsayılan olarak sayılmaz; Ayarlar'dan açılabilir.</p></div>
+  </div>
+</section>
+</main>
+
+<footer class="band" style="padding-block:24px">
+  <div class="wrap foot">
+    <p>TCDD Taşımacılık ile bağlantısı olmayan, gönüllü bir araçtır. Site değişirse kod çalışmayı bırakabilir.</p>
+    <p><a href="https://github.com/yasarcelep/bilet/blob/main/LICENSE">SSPL-1.0</a> lisanslı. Kaynak kodu, sorunlar ve katkı: <a href="https://github.com/yasarcelep/bilet">github.com/yasarcelep/bilet</a></p>
+  </div>
+</footer>
+
+<script>
+{
+  // One line, one train: Ankara → İstanbul is full, but Ankara → Eskişehir and
+  // Eskişehir → İstanbul each have a seat; change seats at Eskişehir.
+  const B = 42;   // where Eskişehir sits on the line, in %
+  const rail = (segs, stops, swap, alt) => `<div class="rail${swap == null ? '' : ' swap'}" role="img" aria-label="${alt}">`
+    + segs.map(([a, b, ok, badge]) => `<div class="s ${ok ? 'ok' : 'no'}" style="left:${a}%;width:${b - a}%"></div>`
+      + `<span class="badge ${ok ? 'yes' : 'no'}" style="left:${(a + b) / 2}%">${badge}</span>`).join('')
+    + stops.map(([x, name]) => `<div class="d" style="left:${x}%"></div>`
+      + `<div class="n${x ? x < 100 ? '' : ' r' : ' l'}" style="left:${x}%">${name}</div>`).join('')
+    + (swap == null ? '' : `<span class="sw" style="left:${swap}%">⇄ koltuğunu değiştir</span>`)
+    + `</div>`;
+  document.getElementById('compare').innerHTML = `<div class="cmp">`
+    + `<h2>ebilet'in gösterdiği</h2><p>{{dep}} treni</p>`
+    + rail([[0, 100, false, 'Dolu']], [[0, 'Ankara'], [100, 'İstanbul']], null, 'Ankara → İstanbul: dolu.')
+    + `<h2 class="then">Parça parça bakınca</h2><p>Aynı tren, iki bilet</p>`
+    + rail([[0, B, true, '1 koltuk boş'], [B, 100, true, '1 koltuk boş']], [[0, 'Ankara'], [B, 'Eskişehir'], [100, 'İstanbul']], B,
+      "Ankara → Eskişehir: 1 koltuk boş. Eskişehir'de koltuğunu değiştir. Eskişehir → İstanbul: 1 koltuk boş.")
+    + `</div>`;
+
+  const tabs = [['t-console', 'p-console'], ['t-tm', 'p-tm']];
+  const show = (id, focus) => tabs.forEach(([t, p]) => {
+    const el = document.getElementById(t);
+    el.setAttribute('aria-selected', String(t === id));
+    el.tabIndex = t === id ? 0 : -1;
+    document.getElementById(p).hidden = t !== id;
+    if (focus && t === id) el.focus();
+  });
+  tabs.forEach(([t], i) => {
+    const el = document.getElementById(t);
+    el.addEventListener('click', () => show(t));
+    el.addEventListener('keydown', (e) => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (to == null) return;
+      e.preventDefault();
+      show(tabs[(to + tabs.length) % tabs.length][0], true);
+    });
+  });
+
+  // The page holds only the first lines of the script; the whole file is
+  // fetched once, when the code box comes near, a copy button is pointed at,
+  // or the code is opened or copied.
+  const pre = document.getElementById('code');
+  const lines = +pre.dataset.lines;
+  document.getElementById('meta').textContent = `v${pre.dataset.version} • ${lines} satır`;
+  let codeP = null, code = null;
+  const load = () => codeP || (codeP = fetch(pre.dataset.src).then((r) => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then((t) => { code = t.replace(/\n$/, ''); return code; }, (e) => { codeP = null; throw e; }));
+  const reveal = () => load().then((t) => { if (pre.textContent !== t) pre.textContent = t; return t; });
+  const msg = document.getElementById('copymsg');
+  const failed = () => { msg.innerHTML = `Kod yüklenemedi. <a href="${pre.dataset.src}">Dosyayı aç</a>, oradan kopyala.`; };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load().catch(() => {}); } }, { rootMargin: '600px' });
+    io.observe(pre);
+  }
+
+  // Folded to the first lines; the copy buttons always copy all of it.
+  const more = document.getElementById('more');
+  const fold = (folded) => {
+    pre.classList.toggle('folded', folded);
+    more.setAttribute('aria-expanded', String(!folded));
+    more.textContent = folded ? `Kodun tamamını göster (${lines} satır)` : 'Kodu katla';
+  };
+  more.parentElement.hidden = false;
+  fold(true);
+  more.addEventListener('click', async () => {
+    const folded = !pre.classList.contains('folded');
+    if (!folded) {
+      more.textContent = 'Kod yükleniyor…';
+      try { await reveal(); } catch (e) { fold(true); failed(); return; }
+    }
+    fold(folded);
+    const box = pre.closest('.editor');
+    if (folded && box.scrollIntoView) box.scrollIntoView({ block: 'start' });
+  });
+
+  // Copy: with the code already here, plainly; otherwise hand the clipboard a
+  // promise of it (ClipboardItem), so the click still counts as the user's.
+  const write = () => {
+    if (code != null) return navigator.clipboard.writeText(code);
+    if (window.ClipboardItem && navigator.clipboard.write) {
+      return navigator.clipboard.write([new ClipboardItem({ 'text/plain': load().then((t) => new Blob([t], { type: 'text/plain' })) })]);
+    }
+    return load().then((t) => navigator.clipboard.writeText(t));
+  };
+  const copy = async (btn) => {
+    const label = btn.textContent;
+    try {
+      await write();
+      btn.textContent = 'Kopyalandı ✓';
+      btn.classList.add('done');
+      msg.textContent = 'Kod panoya kopyalandı.';
+      setTimeout(() => { btn.textContent = label; btn.classList.remove('done'); }, 2500);
+    } catch (e) {
+      try { await reveal(); } catch (e2) { failed(); return; }
+      const r = document.createRange();
+      r.selectNodeContents(pre);
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      pre.scrollIntoView({ block: 'center' });
+      msg.textContent = 'Otomatik kopyalama engellendi; kod seçildi, Ctrl/⌘ C ile kopyala.';
+    }
+  };
+  ['copy', 'copyTop'].forEach((id) => {
+    const b = document.getElementById(id);
+    b.addEventListener('click', () => copy(b));
+    for (const ev of ['pointerenter', 'focus', 'touchstart']) b.addEventListener(ev, () => load().catch(() => {}), { once: true, passive: true });
+  });
+}
+</script>
+
+</body></html>
