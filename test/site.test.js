@@ -131,6 +131,23 @@ describe('tanıtım sayfası', () => {
     doc.getElementById('copy').click();
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(copied, fs.readFileSync(SRC, 'utf8').replace(/\n$/, ''));
+    copied = '';
+    const step = doc.querySelector('#p-console .steps li #copyStep');
+    assert.ok(step, 'the first console step copies the code itself');
+    step.click();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(copied, fs.readFileSync(SRC, 'utf8').replace(/\n$/, ''));
+  });
+
+  it('dış bağlantılar yeni sekmede açılır ve bunu ekran okuyucuya söyler', () => {
+    const outer = [...doc.querySelectorAll('a[href]')].filter((a) => !a.getAttribute('href').startsWith('#'));
+    assert.ok(outer.length >= 8);
+    for (const a of outer) {
+      assert.equal(a.target, '_blank', a.href);
+      assert.match(a.rel, /noopener/, a.href);
+      assert.match(a.querySelector('.vh')?.textContent || '', /yeni sekmede/, a.href);
+    }
+    assert.equal(doc.querySelector('#p-console a').getAttribute('href'), 'https://ebilet.tcddtasimacilik.gov.tr/');
   });
 
   it('metin: sorun önce, TCDD notu üstte, güncel engelli koltuğu bilgisi, kopuk Enter eki yok', () => {
@@ -140,7 +157,7 @@ describe('tanıtım sayfası', () => {
     assert.ok(doc.querySelector('.hero #compare .rail'), 'the rail picture is in the hero');
     assert.match(doc.querySelector('.hero .warn[role=note]').textContent, /^⚠ Aktarma senin sorumluluğunda.*sorumluluğu bilet'te değil/);
     assert.ok(!doc.querySelector('.hero .panel'), 'the panel sample is below, not in the hero');
-    assert.deepEqual([...doc.querySelectorAll('.trust li')].map((l) => l.textContent),
+    assert.deepEqual([...doc.querySelectorAll('.trust li')].map((l) => l.textContent.replace(' (yeni sekmede açılır)', '')),
       ['Ücretsiz', 'Kaynak kodu ortada (SSPL-1.0)', 'Kurulum gerekmez', 'Veri tarayıcında kalır', 'Erişilebilir: WCAG 2.2 AA hedefli']);
     const a11y = doc.querySelector('.trust a[href="#erisilebilirlik"]');
     assert.equal(doc.getElementById('erisilebilirlik').querySelector('h3').textContent, 'Erişilebilir', 'the accessibility item links to its card');
@@ -221,7 +238,7 @@ describe('tanıtım sayfası', () => {
   });
 
   it('altbilgide lisans ve kaynak kodu bağlantısı var', () => {
-    const links = [...doc.querySelectorAll('footer a')].map((a) => [a.textContent, a.href]);
+    const links = [...doc.querySelectorAll('footer a')].map((a) => [a.textContent.replace(' (yeni sekmede açılır)', ''), a.href]);
     assert.deepEqual(links, [
       ['SSPL-1.0', 'https://github.com/yasarcelep/bilet/blob/main/LICENSE'],
       ['github.com/yasarcelep/bilet', 'https://github.com/yasarcelep/bilet'],

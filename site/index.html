@@ -45,6 +45,9 @@ h1{font-weight:750;font-size:clamp(40px,5.6vw,64px);line-height:1.02;letter-spac
 .btn.primary:hover{filter:brightness(1.07)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn.ghost:hover{background:var(--card)}
+.linkbtn{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:3px}
+.linkbtn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .btn:focus-visible,a:focus-visible,.tab:focus-visible,pre:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:10;text-decoration:none;font-weight:600}
 .skip:focus{top:12px}
@@ -133,7 +136,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
         <button class="btn primary" id="copyTop" type="button">Kodu kopyala</button>
         <a class="btn ghost" href="#kullanim">Nasıl kullanılır</a>
       </div>
-      <ul class="trust"><li>Ücretsiz</li><li><a href="https://github.com/yasarcelep/bilet/blob/main/LICENSE">Kaynak kodu ortada (SSPL-1.0)</a></li><li>Kurulum gerekmez</li><li>Veri tarayıcında kalır</li><li><a href="#erisilebilirlik">Erişilebilir: WCAG 2.2 AA hedefli</a></li></ul>
+      <ul class="trust"><li>Ücretsiz</li><li><a href="https://github.com/yasarcelep/bilet/blob/main/LICENSE" target="_blank" rel="noopener">Kaynak kodu ortada (SSPL-1.0)<span class="vh"> (yeni sekmede açılır)</span></a></li><li>Kurulum gerekmez</li><li>Veri tarayıcında kalır</li><li><a href="#erisilebilirlik">Erişilebilir: WCAG 2.2 AA hedefli</a></li></ul>
     </div>
     <div>
       <div class="compare hero-rail" id="compare"></div>
@@ -166,8 +169,8 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     </div>
     <div id="p-console" role="tabpanel" aria-labelledby="t-console">
       <ol class="steps">
-        <li>Aşağıdan <b>kodu kopyala</b>.</li>
-        <li><a href="https://ebilet.tcddtasimacilik.gov.tr/">ebilet.tcddtasimacilik.gov.tr</a> sitesini aç.</li>
+        <li><button class="linkbtn" id="copyStep" type="button">Kodu kopyala</button> (tek tıkla panoya gelir).</li>
+        <li><a href="https://ebilet.tcddtasimacilik.gov.tr/" target="_blank" rel="noopener">ebilet.tcddtasimacilik.gov.tr<span class="vh"> (yeni sekmede açılır)</span></a> sitesini aç.</li>
         <li>Konsolu aç: <kbd>F12</kbd> ya da Mac'te <kbd>⌥ ⌘ J</kbd>, sonra <b>Console</b>.</li>
         <li>Kodu yapıştır, <kbd>Enter</kbd>. Panel sağ altta açılır.</li>
       </ol>
@@ -176,9 +179,9 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
     </div>
     <div id="p-tm" role="tabpanel" aria-labelledby="t-tm" hidden>
       <ol class="steps">
-        <li>Tarayıcına <a href="https://www.tampermonkey.net/" rel="noopener">Tampermonkey</a> eklentisini kur.</li>
+        <li>Tarayıcına <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey<span class="vh"> (yeni sekmede açılır)</span></a> eklentisini kur.</li>
         <li>Chrome, Edge ya da Brave'de: <code class="k">chrome://extensions</code> → Tampermonkey → Ayrıntılar → <b>Allow User Scripts</b>'i (Kullanıcı komut dosyalarına izin ver) aç. Bu seçenek yoksa sağ üstten <b>Geliştirici modu</b>'nu aç. Firefox'ta bu adım yok.</li>
-        <li><a href="ebilet-koltuk-bulucu.user.js">Scripti kur</a> bağlantısına tıkla; Tampermonkey kurulum ekranını açar, <b>Yükle</b>'ye bas.</li>
+        <li><a href="ebilet-koltuk-bulucu.user.js" target="_blank" rel="noopener">Scripti kur<span class="vh"> (yeni sekmede açılır)</span></a> bağlantısına tıkla; Tampermonkey kurulum ekranını açar, <b>Yükle</b>'ye bas.</li>
         <li>ebilet'i yeni sekmede aç; panel kendiliğinden görünür.</li>
       </ol>
       <p class="note">Panel görünmüyorsa Tampermonkey ikonuna tıkla ve scriptin bu sitede açık olduğunu kontrol et. Yeni sürümler bu siteden kendiliğinden gelir; hemen almak için Tampermonkey simgesi → <b>Kullanıcı betiği güncellemelerini kontrol et</b>, sonra ebilet'i yenile. Çalışan sürümü panelin Ayarlar'ında görürsün. Listede eski "Bilet Bul" da varsa onu sil; ikisi açıkken iki panel çıkar.</p>
@@ -223,7 +226,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   <div class="wrap feat">
     <div><h3>Siteye istek atmaz</h3><p>Yalnızca senin ebilet'te yaptığın aramaların yanıtlarını okur. Kendi başına arama yapmaz, Ara'ya basmaz.</p></div>
     <div><h3>Veri sende kalır</h3><p>Sonuçlar sadece senin tarayıcında 6 saat saklanır, hiçbir yere gönderilmez.</p></div>
-    <div id="erisilebilirlik"><h3>Erişilebilir</h3><p><a href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a> AA hedefli: klavye, ekran okuyucu ve sesle kontrolle kullanılır, sonuçlar istersen sesli okunur. Gerçek ekran okuyucuyla henüz denenmedi; bir engel görürsen <a href="https://github.com/yasarcelep/bilet/issues">bildir</a>.</p></div>
+    <div id="erisilebilirlik"><h3>Erişilebilir</h3><p><a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">WCAG 2.2<span class="vh"> (yeni sekmede açılır)</span></a> AA hedefli: klavye, ekran okuyucu ve sesle kontrolle kullanılır, sonuçlar istersen sesli okunur. Gerçek ekran okuyucuyla henüz denenmedi; bir engel görürsen <a href="https://github.com/yasarcelep/bilet/issues" target="_blank" rel="noopener">bildir<span class="vh"> (yeni sekmede açılır)</span></a>.</p></div>
     <div><h3>Bilet ebilet'ten</h3><p>Rotayı bulduktan sonra biletleri her zamanki gibi ebilet'te alırsın. Engelli (tekerlekli sandalye) koltukları varsayılan olarak sayılmaz; Ayarlar'dan açılabilir.</p></div>
   </div>
 </section>
@@ -232,7 +235,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 <footer class="band" style="padding-block:24px">
   <div class="wrap foot">
     <p>TCDD Taşımacılık ile bağlantısı olmayan, gönüllü bir araçtır. Site değişirse kod çalışmayı bırakabilir.</p>
-    <p><a href="https://github.com/yasarcelep/bilet/blob/main/LICENSE">SSPL-1.0</a> lisanslı. Kaynak kodu, sorunlar ve katkı: <a href="https://github.com/yasarcelep/bilet">github.com/yasarcelep/bilet</a></p>
+    <p><a href="https://github.com/yasarcelep/bilet/blob/main/LICENSE" target="_blank" rel="noopener">SSPL-1.0<span class="vh"> (yeni sekmede açılır)</span></a> lisanslı. Kaynak kodu, sorunlar ve katkı: <a href="https://github.com/yasarcelep/bilet" target="_blank" rel="noopener">github.com/yasarcelep/bilet<span class="vh"> (yeni sekmede açılır)</span></a></p>
   </div>
 </footer>
 
@@ -342,7 +345,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
       msg.textContent = 'Otomatik kopyalama engellendi; kod seçildi, Ctrl/⌘ C ile kopyala.';
     }
   };
-  ['copy', 'copyTop'].forEach((id) => {
+  ['copy', 'copyTop', 'copyStep'].forEach((id) => {
     const b = document.getElementById(id);
     b.addEventListener('click', () => copy(b));
     for (const ev of ['pointerenter', 'focus', 'touchstart']) b.addEventListener(ev, () => load().catch(() => {}), { once: true, passive: true });
