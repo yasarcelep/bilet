@@ -1,6 +1,6 @@
 {
   "name": "bilet",
-  "version": "0.22.2",
+  "version": "0.23.0",
   "license": "SSPL-1.0",
   "private": true,
   "description": "Bilet: ebilet için resmi olmayan koltuk bulucu userscript'i ve testleri",

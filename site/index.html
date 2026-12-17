@@ -86,6 +86,7 @@ h2{font-weight:750;font-size:clamp(28px,3.4vw,38px);line-height:1.08;letter-spac
 .badge.no{background:var(--redsoft);color:var(--redtext)}
 .badge.yes{background:color-mix(in srgb,var(--green) 14%,transparent);color:light-dark(#06663a,var(--green))}
 .tabs{display:inline-flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;margin-bottom:18px}
+#kullanim h2{margin-bottom:22px}
 .tab{font:600 15px Geist,sans-serif;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 18px;min-height:40px;cursor:pointer}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;list-style:none;margin:0;padding:0;counter-reset:s}
@@ -112,8 +113,6 @@ pre{overflow:auto;margin:0;padding:18px;color:#c9d1d9;font:13px/1.55 "Geist Mono
 .feat p{margin:0;color:var(--muted);font-size:15px}
 footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 .foot p{margin:4px 0}.foot a{color:inherit;text-decoration:underline;text-underline-offset:2px}
-.a11y{margin:0;padding-left:20px;color:var(--muted);max-width:70ch}
-.a11y li{margin:6px 0}
 @media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.lead{max-width:none}}
 @media(max-width:700px){.compare,.feat{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -162,7 +161,6 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 <section class="band" id="kullanim">
   <div class="wrap">
     <h2>Nasıl kullanılır</h2>
-    <p class="sub">Önerilen yol konsol: kodu kopyala, ebilet'te konsola yapıştır, hiçbir şey kurman gerekmez. Her açılışta otomatik çalışsın istersen Tampermonkey sekmesine bak.</p>
     <div class="tabs" role="tablist" aria-label="Kurulum yolu">
       <button class="tab" role="tab" id="t-console" aria-selected="true" aria-controls="p-console" type="button">Konsol</button>
       <button class="tab" role="tab" id="t-tm" aria-selected="false" aria-controls="p-tm" tabindex="-1" type="button">Tampermonkey</button>
@@ -191,20 +189,15 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 
 <section class="band" style="padding-top:0">
   <div class="wrap">
-    <h2>Panelde</h2>
+    <h2>Kodu çalıştırdıktan sonra</h2>
+    <p class="sub">ebilet'in sağ altında bilet paneli açılır. Gerisi şöyle:</p>
     <ol class="steps">
-      <li>ebilet'te yolculuğunu ara, örneğin Ankara Gar → İstanbul(Söğütlüçeşme). Panel o günün hızlı trenlerine bakar. Önce yolun ortasındaki durağa, sonra gerekirse daha yakın ya da uzak duraklara bakar; bir tren baştan sona gidebilir olunca durur. Yavaş trenler Ayarlar'dan açılır; istersen bir <b>kalkış ya da varış saati aralığı</b> seçersin.</li>
-      <li>Panel sıradaki ara parçayı forma yazar ve Ara düğmesini öne çıkarır; sen sadece <kbd>Enter</kbd> tuşuna basarsın.</li>
-      <li>Aramalar sürerken panel yalnız sıradaki adımı gösterir. <b>Duraklat</b> ile istediğin an rotalara bakabilirsin.</li>
-      <li>Rotalar her aramada güncellenir: en ucuz, en erken varış, en az bilet.</li>
+      <li><b>Yolculuğunu her zamanki gibi ara.</b> Örneğin Ankara Gar → İstanbul(Söğütlüçeşme). Trenler dolu görünse de panel o günün hızlı trenlerini not alır.</li>
+      <li><b>Panelin istediği aramaları yap.</b> Panel ara durakları sırayla forma yazar (önce yolun ortası, örneğin Eskişehir) ve Ara düğmesini öne çıkarır. Sen yalnız <kbd>Enter</kbd> tuşuna basarsın.</li>
+      <li><b>Bir trende yer bulununca aramalar durur.</b> Panel rotayı fiyatıyla gösterir: tek koltuk, aynı trende koltuk değiştirme ya da aktarma. <b>Duraklat</b> ile rotalara istediğin an bakabilirsin.</li>
+      <li><b>Saati uymuyorsa diğer trenlere de baktır.</b> Panel ilk yeri bulunca öbür trenlere bakmadan durur ve hangilerinin kaldığını yazar. <b>Başka saatlere de bak</b>'a basarsan onları da arar; yaptığın aramaları tekrar istemez.</li>
     </ol>
-    <h3 style="margin:28px 0 6px;font-size:17px">Klavye, ekran okuyucu ve sesli kullanım</h3>
-    <ul class="a11y">
-      <li><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd> paneli açar ve klavye odağını panele getirir. Sekmeler arasında ok tuşlarıyla geçilir.</li>
-      <li>Her aramanın sonucu ekran okuyucuya duyurulur: kaç trende yer olduğu, kaç rota bulunduğu, sıradaki arama.</li>
-      <li>Ayarlardaki <b>Sesli bildirim</b> açılırsa aynı duyurular cihazındaki Türkçe sesle okunur. Metin hiçbir yere gönderilmez.</li>
-      <li>Düğmelerin adı ekranda yazanla aynıdır; sesle kontrol (macOS Sesle Denetim, Windows Sesli Erişim, Android Voice Access) ile “Formu doldur'a dokun” gibi komutlar çalışır.</li>
-    </ul>
+    <p class="note">Belirli bir <b>kalkış ya da varış saati aralığı</b> seçebilirsin. Yavaş trenler (YHT varken ekspres, bölgesel) varsayılan aranmaz; Ayarlar'dan açılır.</p>
   </div>
 </section>
 
@@ -226,7 +219,7 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   <div class="wrap feat">
     <div><h3>Siteye istek atmaz</h3><p>Yalnızca senin ebilet'te yaptığın aramaların yanıtlarını okur. Kendi başına arama yapmaz, Ara'ya basmaz.</p></div>
     <div><h3>Veri sende kalır</h3><p>Sonuçlar sadece senin tarayıcında 6 saat saklanır, hiçbir yere gönderilmez.</p></div>
-    <div id="erisilebilirlik"><h3>Erişilebilir</h3><p><a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">WCAG 2.2<span class="vh"> (yeni sekmede açılır)</span></a> AA hedefli: klavye, ekran okuyucu ve sesle kontrolle kullanılır, sonuçlar istersen sesli okunur. Gerçek ekran okuyucuyla henüz denenmedi; bir engel görürsen <a href="https://github.com/yasarcelep/bilet/issues" target="_blank" rel="noopener">bildir<span class="vh"> (yeni sekmede açılır)</span></a>.</p></div>
+    <div id="erisilebilirlik"><h3>Erişilebilir</h3><p><a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">WCAG 2.2<span class="vh"> (yeni sekmede açılır)</span></a> AA hedefli: klavye, ekran okuyucu ve sesle kontrolle kullanılır, sonuçlar istersen sesli okunur. <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd> paneli açar. Gerçek ekran okuyucuyla henüz denenmedi; bir engel görürsen <a href="https://github.com/yasarcelep/bilet/issues" target="_blank" rel="noopener">bildir<span class="vh"> (yeni sekmede açılır)</span></a>.</p></div>
     <div><h3>Bilet ebilet'ten</h3><p>Rotayı bulduktan sonra biletleri her zamanki gibi ebilet'te alırsın. Engelli (tekerlekli sandalye) koltukları varsayılan olarak sayılmaz; Ayarlar'dan açılabilir.</p></div>
   </div>
 </section>

@@ -57,7 +57,7 @@ describe('tanıtım sayfası', () => {
     assert.ok(sample.querySelector('style').textContent.includes('.card{'), "the panel's own CSS");
     assert.equal(sample.querySelector('h2').textContent, 'bilet');
     assert.equal(sample.querySelector('[role=tab][aria-selected=true]').id, 'bilet-tab-routes');
-    assert.match(sample.body.textContent, /Tüm aramalar tamam/);
+    assert.match(sample.body.textContent, /Yer bulundu · \d+ arama/);
     assert.match(sample.body.textContent, /Kalkış saati: tüm gün/);
     assert.doesNotMatch(sample.body.textContent, /Hedefler/);
     assert.match(sample.body.textContent, /₺440/);
@@ -137,6 +137,13 @@ describe('tanıtım sayfası', () => {
     step.click();
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(copied, fs.readFileSync(SRC, 'utf8').replace(/\n$/, ''));
+  });
+
+  it('kullanım adımları kodu çalıştırdıktan sonrasını anlatır, diğer trenlere bakılmadığını söyler', () => {
+    const h2 = [...doc.querySelectorAll('h2')].map((h) => h.textContent);
+    assert.ok(h2.includes('Kodu çalıştırdıktan sonra') && !h2.includes('Panelde'));
+    const steps = [...doc.querySelectorAll('h2 ~ .steps')].map((o) => o.textContent).join(' ');
+    assert.match(steps, /öbür trenlere bakmadan durur.*Başka saatlere de bak/);
   });
 
   it('dış bağlantılar yeni sekmede açılır ve bunu ekran okuyucuya söyler', () => {

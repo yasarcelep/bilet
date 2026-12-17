@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         bilet: ebilet için koltuk bulucu (resmi değil)
 // @namespace    https://bilet.sarman.tools
-// @version      0.22.2
+// @version      0.23.0
 // @description  Dolu görünen seferler için ara istasyonlar üzerinden tüm rotaları çıkarır: aynı trende koltuk değiştirme, istasyonda bekleyip başka trene aktarma, fiyat ve süre karşılaştırması. Sıradaki aramayı forma yazar; her aramayı sen Enter tuşuyla başlatırsın.
 // @license      SSPL-1.0
 // @homepageURL  https://github.com/yasarcelep/bilet
@@ -56,7 +56,7 @@
   'use strict';
   if (window.__biletLoaded) return;
   window.__biletLoaded = true;
-  const VERSION = '0.22.2';   // the same as @version above; npm test checks it
+  const VERSION = '0.23.0';   // the same as @version above; npm test checks it
 
   const CFG = {
     searchMatch: /\/train-availability(\?|$)/i,
@@ -421,7 +421,7 @@
     const m = shownModel();
     if (m.j && partOfJourney(ls)) {
       t += ` ${m.routes.length ? `${m.routes.length} rota bulundu.` : 'Henüz rota yok.'}`;
-      if (!m.next) t += ' Tüm aramalar tamam.';
+      if (!m.next) t += canLookFurther() ? ' Bir trende baştan sona yer var, aramalar durdu. Başka saatler için “Başka saatlere de bak”.' : ' Tüm aramalar tamam.';
       else if (!ui.paused) t += ` Sıradaki arama: ${title(nameOf(m.next.a))} → ${title(nameOf(m.next.b))}.`;
     }
     return t;
@@ -981,6 +981,7 @@ button{font:inherit}
 .next.paused .lab,.next.guide .lab{color:#374151}
 .ask{font-size:13.5px;color:#374151;margin:2px 0 10px}
 .ask b{display:block;font-size:16px;color:#111827;margin-bottom:2px}
+.ask.more{margin:10px 0 4px}
 .steps{display:flex;gap:6px;list-style:none;margin:0 0 10px;padding:0;font-size:12px;color:#6b7280}
 .steps li{flex:1;display:flex;align-items:center;gap:6px}
 .steps i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:#e5e7eb;color:#374151}
@@ -1403,9 +1404,19 @@ kbd{font:inherit;font-weight:700;border:1.5px solid currentColor;border-bottom-w
     const c = h('div', 'next done');
     const { miss, fail } = skippedOf(m);
     const skipped = miss.length + fail.length;
-    c.innerHTML = `<div class="lab">${skipped ? `Aramalar bitti · ${total - skipped} / ${total} yapıldı` : `Tüm aramalar tamam · ${total}`}</div>` +
+    // Stopped because a train goes the whole way, while other trains were not looked at: say so.
+    const further = canLookFurther() ? planBase() : null;
+    c.innerHTML = `<div class="lab">${skipped ? `Aramalar bitti · ${total - skipped} / ${total} yapıldı` : further ? `Yer bulundu · ${total} arama` : `Tüm aramalar tamam · ${total}`}</div>` +
       '<div class="bar" aria-hidden="true"><i style="width:100%"></i></div>';
     if (!ui.rangeEdit) {
+      if (further) {
+        const at = (ts) => ts.map((t) => further.j.deps[t]).filter((v) => v != null).sort((a, b) => a - b).map(fmtTime);
+        const found = at(further.going), rest = at(further.trains.filter((t) => !further.going.includes(t)));
+        const n = further.trains.length - further.going.length;
+        const list = rest.length > 4 ? `${rest.slice(0, 4).join(', ')} ve ${rest.length - 4} tren daha` : rest.join(', ');
+        c.appendChild(h('div', 'ask more', `<b>${found.length ? `${esc(found.join(', '))} treninde` : 'Bir trende'} baştan sona yer var, aramalar durdu.</b>` +
+          `${n} trene daha bakılmadı${list ? ` (${esc(list)})` : ''}. Başka saatte gitmek istersen “Başka saatlere de bak”a bas; yapılan aramalar tekrar sorulmaz.`));
+      }
       if (miss.length) {
         const names = [...new Set(miss.map((x) => x.st))].map((st) => esc(title(nameOf(st))));
         c.appendChild(h('div', 'warnbox miss', `<b>ebilet'te bulunamadı: ${names.join(', ')}</b>` +

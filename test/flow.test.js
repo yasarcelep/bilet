@@ -19,7 +19,7 @@ describe('arama akışı ve takip', () => {
     assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK'], 'Eskişehir: 86 of 270 minutes, Polatlı only 36');
     // Ankara → Eskişehir has a seat on the 18:30, Eskişehir → İstanbul too: done
     assert.deepEqual(await H.runAllSearches(win, server), ['ANK>ESK', 'ESK>IST']);
-    assert.match(H.text(win, '.next'), /Tüm aramalar tamam · 3/);
+    assert.match(H.text(win, '.next'), /Yer bulundu · 3 arama 18:30 treninde baştan sona yer var, aramalar durdu\. 4 trene daha bakılmadı \(17:25, 17:50, 18:05, 21:00\)\. .*Başka saatlere de bak/);
   });
 
   it('ortadaki durağa yer yoksa daha yakına bakar; bir tren baştan sona gidince durur', async () => {
@@ -29,7 +29,7 @@ describe('arama akışı ve takip', () => {
     const asked = await H.runAllSearches(win, server);
     // no seat to Eskişehir; Ankara → Polatlı has, Polatlı → İstanbul too on the 18:05: done
     assert.deepEqual(asked, ['ANK>ESK', 'ANK>POL', 'POL>IST']);
-    assert.match(H.text(win, '.next'), /Tüm aramalar tamam · 4/);
+    assert.match(H.text(win, '.next'), /Yer bulundu · 4 arama/);
   });
 
   it('2 kişilik aramada her parçada en az 2 koltuk arar', async () => {
@@ -201,7 +201,7 @@ describe('arama akışı ve takip', () => {
     assert.deepEqual(H.nextSearch(win), ['ANK', 'ESK']);
     await H.runAllSearches(win, server);
     assert.equal(H.routes(win).length, 3);
-    assert.match(H.text(win, '.next'), /Tüm aramalar tamam/);
+    assert.match(H.text(win, '.next'), /Yer bulundu/);
   });
 
   it('script siteye kendisi hiç istek atmaz', async () => {

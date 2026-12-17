@@ -33,7 +33,7 @@ async function panelSample() {
       tickets: String(legs.length), leg1: legs[0], leg2: legs[1],
       kind: /aynı tren/.test(best.querySelector('.meta').textContent) ? 'aynı tren' : 'aktarmalı',
       routes: root.querySelector('.tab em').textContent,
-      progress: ((n) => `${n} / ${n} arama yapıldı`)(root.textContent.match(/Tüm aramalar tamam · (\d+)/)[1]),
+      progress: ((n) => `${n} / ${n} arama yapıldı`)(root.textContent.match(/(?:Tüm aramalar tamam|Yer bulundu) · (\d+)/)[1]),
       via: best.querySelector('.xfer.same').textContent.split(' · ')[0],
     };
     win.close();
