@@ -162,20 +162,22 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
   <div class="wrap">
     <h2>Nasıl kullanılır</h2>
     <div class="tabs" role="tablist" aria-label="Kurulum yolu">
-      <button class="tab" role="tab" id="t-console" aria-selected="true" aria-controls="p-console" type="button">Konsol</button>
-      <button class="tab" role="tab" id="t-tm" aria-selected="false" aria-controls="p-tm" tabindex="-1" type="button">Tampermonkey</button>
+      <button class="tab" role="tab" id="t-console" aria-selected="true" aria-controls="p-console" type="button">Tek seferlik: konsol</button>
+      <button class="tab" role="tab" id="t-tm" aria-selected="false" aria-controls="p-tm" tabindex="-1" type="button">Kalıcı: Tampermonkey</button>
     </div>
     <div id="p-console" role="tabpanel" aria-labelledby="t-console">
+      <p class="sub">Hiçbir şey kurmadan bir kerelik kullanmak için. Konsol, her tarayıcıda olan geliştirici penceresi; kodu oraya yapıştırınca bilet yalnız o sekmede çalışır.</p>
       <ol class="steps">
         <li><button class="linkbtn" id="copyStep" type="button">Kodu kopyala</button> (tek tıkla panoya gelir).</li>
         <li><a href="https://ebilet.tcddtasimacilik.gov.tr/" target="_blank" rel="noopener">ebilet.tcddtasimacilik.gov.tr<span class="vh"> (yeni sekmede açılır)</span></a> sitesini aç.</li>
-        <li>Konsolu aç: <kbd>F12</kbd> ya da Mac'te <kbd>⌥ ⌘ J</kbd>, sonra <b>Console</b>.</li>
-        <li>Kodu yapıştır, <kbd>Enter</kbd>. Panel sağ altta açılır.</li>
+        <li>Konsolu aç: <kbd>F12</kbd> ya da Mac'te <kbd>⌥ ⌘ J</kbd>. Sayfanın yanında ya da altında bir pencere açılır; orada <b>Console</b> sekmesini seç.</li>
+        <li>Kodu yapıştır, <kbd>Enter</kbd>. Panel sağ altta açılır. Sekmeyi kapatınca ya da yenileyince panel de kod da gider, bilgisayarında bir şey kalmaz. Bulunan sonuçlar 6 saat tarayıcıda durur: kodu yeniden yapıştırırsan kaldığın yerden sürer.</li>
       </ol>
       <p class="warn" role="note"><b>⚠ Yapıştırma engellenirse</b>Chrome ilk seferde uyarı verir. Konsola <code class="k">allow pasting</code> yaz (yapıştırma değil, elle yaz), <kbd>Enter</kbd> tuşuna bas, sonra kodu yeniden yapıştır.</p>
-      <p class="note">Sayfa yenilenince kodu tekrar yapıştırman gerekir.</p>
+      <p class="note">Her seferinde yapıştırmak istemiyor musun? <button class="linkbtn" id="toTm" type="button">Kalıcı kurulum: Tampermonkey</button> ile bilet, ebilet'i her açtığında kendiliğinden çalışır.</p>
     </div>
     <div id="p-tm" role="tabpanel" aria-labelledby="t-tm" hidden>
+      <p class="sub">Bir kez kurarsın, ebilet'i her açtığında panel kendiliğinden gelir; yeni sürümler de kendiliğinden gelir.</p>
       <ol class="steps">
         <li>Tarayıcına <a href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey<span class="vh"> (yeni sekmede açılır)</span></a> eklentisini kur.</li>
         <li>Chrome, Edge ya da Brave'de: <code class="k">chrome://extensions</code> → Tampermonkey → Ayrıntılar → <b>Allow User Scripts</b>'i (Kullanıcı komut dosyalarına izin ver) aç. Bu seçenek yoksa sağ üstten <b>Geliştirici modu</b>'nu aç. Firefox'ta bu adım yok.</li>
@@ -270,6 +272,9 @@ footer{color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
       show(tabs[(to + tabs.length) % tabs.length][0], true);
     });
   });
+
+  // "Kalıcı kurulum" in the console panel switches to the Tampermonkey tab.
+  document.getElementById('toTm').addEventListener('click', () => show('t-tm', true));
 
   // The page holds only the first lines of the script; the whole file is
   // fetched once, when the code box comes near, a copy button is pointed at,

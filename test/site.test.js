@@ -87,6 +87,20 @@ describe('tanıtım sayfası', () => {
     assert.equal(doc.getElementById('p-console').hidden, true);
   });
 
+  it('konsol tek seferlik olduğunu söyler, kalıcı kurulum için Tampermonkey sekmesine götürür', () => {
+    const con = doc.getElementById('p-console').textContent;
+    assert.match(doc.getElementById('t-console').textContent, /Tek seferlik/);
+    assert.match(doc.getElementById('t-tm').textContent, /Kalıcı/);
+    assert.match(con, /Konsol, her tarayıcıda olan geliştirici penceresi/);
+    assert.match(con, /Sekmeyi kapatınca ya da yenileyince panel de kod da gider/);
+    assert.doesNotMatch(con, /Sayfa yenilenince kodu tekrar yapıştırman gerekir/);
+    doc.getElementById('t-console').click();
+    doc.getElementById('toTm').click();
+    assert.equal(doc.getElementById('t-tm').getAttribute('aria-selected'), 'true');
+    assert.equal(doc.getElementById('p-tm').hidden, false);
+    assert.equal(doc.activeElement, doc.getElementById('t-tm'));
+  });
+
   it('sayfadaki rakamlar örnek paneldeki en iyi rotayla aynı', () => {
     const html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
     assert.doesNotMatch(html, /\{\{\w+\}\}/, 'every placeholder filled');
